@@ -193,13 +193,19 @@ new bootstrap.Modal(document.getElementById('txModal')).show();
 }
 
 window.printReceipt = function(){
-const w = window.open('','_blank','width=800,height=600');
-if (!w) { alert('Please allow popups to print.'); return; }
-w.document.open();
-w.document.write(`<html><head><title>Receipt</title></head><body>${document.getElementById('printArea').innerHTML}</body></html>`);
-w.document.close();
-w.focus();
-setTimeout(function(){ w.print(); }, 300);
+var frame = document.getElementById('printFrame');
+if (!frame) {
+    frame = document.createElement('iframe');
+    frame.id = 'printFrame';
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:none;';
+    document.body.appendChild(frame);
+}
+var doc = frame.contentDocument || frame.contentWindow.document;
+doc.open();
+doc.write('<html><head><title>Receipt</title></head><body>' + document.getElementById('printArea').innerHTML + '</body></html>');
+doc.close();
+frame.contentWindow.focus();
+frame.contentWindow.print();
 }
 
 fetchPage(1, false);
