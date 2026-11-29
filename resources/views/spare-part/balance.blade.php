@@ -277,9 +277,11 @@ if (!frame) {
     frame.style.cssText = 'position:fixed;width:0;height:0;border:none;';
     document.body.appendChild(frame);
 }
+var clone = document.getElementById('printArea').cloneNode(true);
+clone.querySelectorAll('.modal-footer, .btn-close').forEach(function(el){ el.remove(); });
 var doc = frame.contentDocument || frame.contentWindow.document;
 doc.open();
-doc.write('<html><head><title>Receipt</title></head><body>' + document.getElementById('printArea').innerHTML + '</body></html>');
+doc.write('<html><head><title>Receipt</title></head><body>' + clone.innerHTML + '</body></html>');
 doc.close();
 frame.contentWindow.focus();
 frame.contentWindow.print();

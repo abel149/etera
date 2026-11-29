@@ -21,7 +21,8 @@
 
     if (str_contains($posterName, 'africa insurance') || str_contains($posterName, 'africa')) {
         $template = 'africa-insurance';
-    } elseif (str_contains($posterName, 'nyala insurance') || str_contains($posterName, 'nyala')) {
+    } elseif (str_contains($posterName, 'nyala insurance') || str_contains($posterName, 'nyala')
+        || str_contains($posterName, 'nile insurance') || str_contains($posterName, 'nile')) {
         $template = 'nyala-insurance';
     }
 
