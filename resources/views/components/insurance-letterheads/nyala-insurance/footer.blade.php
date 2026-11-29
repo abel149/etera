@@ -30,7 +30,7 @@
 }
 .nyala-insurance-footer .nil-footer-english {
     font-weight: 700;
-    color: #414042;
+    color: #1a2b6b;
     font-size: 0.85rem;
 }
 @media (max-width: 576px) {

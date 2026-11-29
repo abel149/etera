@@ -30,11 +30,11 @@
     line-height: 1.3;
 }
 .nyala-insurance-header .nil-english {
-    font-weight: 700;
-    color: #414042;
+    font-weight: 800;
+    color: #1a2b6b;
     font-size: 1rem;
     text-align: right;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.04em;
 }
 @media (max-width: 576px) {
     .nyala-insurance-header {
