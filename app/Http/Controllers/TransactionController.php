@@ -107,26 +107,46 @@ class TransactionController extends Controller
             ? PaidUser::whereIn('id', $paidUserIds)->pluck('is_paid', 'id')
             : collect();
 
-        // Batch-load latest ProformaInvoice statuses
+        // Batch-load latest ProformaInvoice statuses + SKU
         $proformaIds = $transactionModels
             ->where('reference_type', \App\Models\Proforma::class)
             ->pluck('reference_id');
 
-        $invoicesMap = $proformaIds->isNotEmpty()
-            ? ProformaInvoice::whereIn('proforma_id', $proformaIds)
-                ->orderByDesc('created_at')
-                ->get()
-                ->unique('proforma_id')
-                ->pluck('is_paid', 'proforma_id')
-            : collect();
+        $invoicesMap = collect();
+        $proformasMap = collect();
 
-        return $transactionModels->map(function ($t) use ($paidUsersMap, $invoicesMap) {
+        if ($proformaIds->isNotEmpty()) {
+            // Latest invoice per proforma (is_paid + sku)
+            $invoicesMap = ProformaInvoice::whereIn('id',
+                    ProformaInvoice::whereIn('proforma_id', $proformaIds)
+                        ->selectRaw('MAX(id)')
+                        ->groupBy('proforma_id'))
+                ->select(['proforma_id', 'is_paid', 'sku'])
+                ->get()
+                ->keyBy('proforma_id');
+
+            // Proforma details (file_number, license_plate)
+            $proformasMap = \App\Models\Proforma::whereIn('id', $proformaIds)
+                ->select(['id', 'file_number', 'license_plate_number'])
+                ->get()
+                ->keyBy('id');
+        }
+
+        return $transactionModels->map(function ($t) use ($paidUsersMap, $invoicesMap, $proformasMap) {
             $isPaid = null;
+            $sku = null;
+            $fileNumber = null;
+            $licensePlate = null;
 
             if ($t->reference_type === PaidUser::class) {
                 $isPaid = $paidUsersMap->get($t->reference_id);
             } elseif ($t->reference_type === \App\Models\Proforma::class) {
-                $isPaid = $invoicesMap->get($t->reference_id);
+                $inv = $invoicesMap->get($t->reference_id);
+                $pro = $proformasMap->get($t->reference_id);
+                $isPaid = $inv->is_paid ?? null;
+                $sku = $inv->sku ?? null;
+                $fileNumber = $pro->file_number ?? null;
+                $licensePlate = $pro->license_plate_number ?? null;
             }
 
             return [
@@ -139,6 +159,9 @@ class TransactionController extends Controller
                 'reference'     => $t->description,
                 'balance_after' => (float) $t->balance_after,
                 'is_paid'       => $isPaid,
+                'sku'           => $sku,
+                'file_number'   => $fileNumber,
+                'license_plate' => $licensePlate,
             ];
         });
     }

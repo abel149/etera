@@ -109,6 +109,9 @@ Phone: <span id="uPhone"></span>
 <hr>
 
 <table class="table">
+<tr><th>File Number</th><td id="fileNum">N/A</td></tr>
+<tr><th>License Plate</th><td id="plateNo">N/A</td></tr>
+<tr><th>Invoice SKU</th><td id="skuVal">N/A</td></tr>
 <tr><th>Net Amount</th><td id="netVal"></td></tr>
 <tr><th>VAT (15%)</th><td id="vatVal"></td></tr>
 <tr class="fw-bold"><th>Gross Total</th><td id="grossVal"></td></tr>
@@ -223,6 +226,9 @@ const gross = net+vat;
 
 document.getElementById('uName').innerText = t.user;
 document.getElementById('uPhone').innerText = t.user_phone || 'N/A';
+document.getElementById('fileNum').innerText = t.file_number || 'N/A';
+document.getElementById('plateNo').innerText = t.license_plate || 'N/A';
+document.getElementById('skuVal').innerText = t.sku || 'N/A';
 document.getElementById('netVal').innerText = net.toFixed(2)+' ETB';
 document.getElementById('vatVal').innerText = vat.toFixed(2)+' ETB';
 document.getElementById('grossVal').innerText = gross.toFixed(2)+' ETB';
