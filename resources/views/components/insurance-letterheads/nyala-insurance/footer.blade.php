@@ -13,7 +13,7 @@
 }
 .nyala-insurance-footer .nil-footer-rule {
     border: none;
-    border-top: 2px solid #c8102e;
+    border-top: 2px solid #1a2b6b;
     margin: 0 0 8px;
 }
 .nyala-insurance-footer .nil-footer-row {
@@ -25,12 +25,12 @@
 }
 .nyala-insurance-footer .nil-footer-amharic {
     font-weight: 700;
-    color: #c8102e;
+    color: #1a2b6b;
     font-size: 0.8rem;
 }
 .nyala-insurance-footer .nil-footer-english {
     font-weight: 700;
-    color: #1a2b6b;
+    color: #b91c2c;
     font-size: 0.85rem;
 }
 @media (max-width: 576px) {
