@@ -1423,6 +1423,7 @@ Route::prefix('/admin')
         });
         
          Route::get('/transactions', [\App\Http\Controllers\TransactionController::class, 'index'])->name('admin.transactions.index');
+         Route::get('/transactions/data', [\App\Http\Controllers\TransactionController::class, 'paginated'])->name('admin.transactions.data');
         
          // 📋 Proforma Statuses
          Route::get('/proforma-statuses', function (\Illuminate\Http\Request $request) {
@@ -3042,6 +3043,7 @@ Route::prefix('insurance')
         })->name('insurance.proforma.request-close');
 
 Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance.balance');
+        Route::get('/balance/transactions', [UserBalanceController::class, 'transactions'])->name('insurance.balance.transactions');
         Route::get('/received-proformas', function (Request $request) {
     if (auth()->check()) {
         $user = auth()->user();
@@ -4331,6 +4333,7 @@ Route::get('/received-details', function (Request $request) {
     return view('spare-part.received-details', compact('proforma', 'applications'));
 });
         Route::get('/balance', [UserBalanceController::class, 'index'])->name('garage.balance');
+        Route::get('/balance/transactions', [UserBalanceController::class, 'transactions'])->name('garage.balance.transactions');
         Route::get('/inbox', function () {
             $inbox = auth()->user()
                 ->myInbox()
@@ -4650,6 +4653,7 @@ Route::prefix('spare-part-shops')
             return view('spare-part.proformas');
         });
         Route::get('/balance', [UserBalanceController::class, 'index'])->name('shop.balance');
+        Route::get('/balance/transactions', [UserBalanceController::class, 'transactions'])->name('shop.balance.transactions');
         Route::get('/inbox', function () {
             $inbox = auth()->user()
                 ->myInbox()

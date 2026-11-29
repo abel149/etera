@@ -152,6 +152,14 @@
 {{-- ================= TRANSACTIONS ================= --}}
 <div class="row" id="transactionCards"></div>
 
+<div class="text-center my-3">
+<button class="btn btn-outline-primary btn-sm me-2" id="showLessBtn" style="display:none;" onclick="showLess()">Show Less</button>
+<button class="btn btn-outline-primary btn-sm" id="showMoreBtn" style="display:none;" onclick="showMore()">Show More</button>
+<div id="txLoading" class="spinner-border spinner-border-sm text-primary" role="status" style="display:none;">
+<span class="visually-hidden">Loading...</span>
+</div>
+</div>
+
 {{-- ================= RECEIPT MODAL ================= --}}
 <div class="modal fade" id="txModal" tabindex="-1">
 <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -172,7 +180,7 @@ Address: Addis Ababa, Ethiopia
 </div>
 
 <div class="text-end">
-<strong>Paid User</strong><br>
+<strong>User</strong><br>
 <span id="uName"></span><br>
 Phone: <span id="uPhone"></span>
 </div>
@@ -181,6 +189,9 @@ Phone: <span id="uPhone"></span>
 <hr>
 
 <table class="table">
+<tr><th>File Number</th><td id="fileNum">N/A</td></tr>
+<tr><th>License Plate</th><td id="plateNo">N/A</td></tr>
+<tr><th>Invoice SKU</th><td id="skuVal">N/A</td></tr>
 <tr><th>Net Amount</th><td id="netVal"></td></tr>
 <tr><th>VAT (15%)</th><td id="vatVal"></td></tr>
 <tr class="fw-bold"><th>Gross Total</th><td id="grossVal"></td></tr>
@@ -201,21 +212,46 @@ document.addEventListener("DOMContentLoaded", function () {
 
 const username = @json($user->name ?? '');
 const userphone = @json($user->phone_number ?? '');
-const transactions = @json($transactionsArray);
+const txUrl = window.location.pathname + '/transactions';
+let currentPage = 0;
+let hasMore = true;
+let loading = false;
 
-function renderTransactionCards(data){
+function fetchPage(page, append) {
+if (loading) return;
+loading = true;
+document.getElementById('txLoading').style.display = '';
+
+fetch(txUrl + '?page=' + page)
+.then(r => r.json())
+.then(res => {
+currentPage = res.page;
+hasMore = res.has_more;
+
+if (!append) document.getElementById('transactionCards').innerHTML = '';
+renderCards(res.data);
+updateButtons();
+})
+.catch(() => {
+document.getElementById('transactionCards').innerHTML += '<div class="col-12 text-center text-danger">Failed to load transactions. Please refresh.</div>';
+})
+.finally(() => {
+loading = false;
+document.getElementById('txLoading').style.display = 'none';
+});
+}
+
+function renderCards(data) {
 const container = document.getElementById('transactionCards');
-container.innerHTML='';
-
-data.forEach(t=>{
-const amountLabel = t.amount>0
+data.forEach(t => {
+const amountLabel = t.amount > 0
 ? `<span class="text-success fw-bold">+${t.amount.toFixed(2)} ETB</span>`
 : `<span class="text-danger fw-bold">-${Math.abs(t.amount).toFixed(2)} ETB</span>`;
 
-const statusLabel = `<small class="badge ${t.is_paid?'bg-success':'bg-warning text-dark'}">
-${t.is_paid?'Paid':'Pending'}</small>`;
+const statusLabel = `<small class="badge ${t.is_paid ? 'bg-success' : 'bg-warning text-dark'}">
+${t.is_paid ? 'Paid' : 'Pending'}</small>`;
 
-container.innerHTML+=`
+container.innerHTML += `
 <div class="col-12 mb-3">
 <div class="card shadow-sm h-100">
 <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
@@ -241,16 +277,27 @@ View Details
 });
 }
 
+function updateButtons() {
+document.getElementById('showMoreBtn').style.display = hasMore ? '' : 'none';
+document.getElementById('showLessBtn').style.display = currentPage > 1 ? '' : 'none';
+}
+
+window.showMore = function() { fetchPage(currentPage + 1, true); };
+window.showLess = function() { fetchPage(1, false); };
+
 window.viewDetails = function(t){
 const net = Math.abs(t.amount)/1.15;
 const vat = net * 0.15;
 const gross = net + vat;
 
-uName.innerText = username;
-uPhone.innerText = userphone || 'N/A';
-netVal.innerText = net.toFixed(2)+' ETB';
-vatVal.innerText = vat.toFixed(2)+' ETB';
-grossVal.innerText = gross.toFixed(2)+' ETB';
+document.getElementById('uName').innerText = username;
+document.getElementById('uPhone').innerText = userphone || 'N/A';
+document.getElementById('fileNum').innerText = t.file_number || 'N/A';
+document.getElementById('plateNo').innerText = t.license_plate || 'N/A';
+document.getElementById('skuVal').innerText = t.sku || 'N/A';
+document.getElementById('netVal').innerText = net.toFixed(2)+' ETB';
+document.getElementById('vatVal').innerText = vat.toFixed(2)+' ETB';
+document.getElementById('grossVal').innerText = gross.toFixed(2)+' ETB';
 
 new bootstrap.Modal(document.getElementById('txModal')).show();
 }
@@ -262,7 +309,8 @@ w.print();
 w.close();
 }
 
-renderTransactionCards(transactions);
+// Load first page
+fetchPage(1, false);
 
 });
 </script>

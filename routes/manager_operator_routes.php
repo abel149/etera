@@ -349,5 +349,7 @@ Route::middleware(['auth'])->group(function () {
             // Balance / Transactions (Ledger)
             Route::get('/balance', [\App\Http\Controllers\UserBalanceController::class, 'index'])
                 ->name('balance');
+            Route::get('/balance/transactions', [\App\Http\Controllers\UserBalanceController::class, 'transactions'])
+                ->name('balance.transactions');
         });
 });

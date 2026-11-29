@@ -52,15 +52,32 @@
     @if($filters['from']) from <strong>{{ $filters['from'] }}</strong>@endif
     @if($filters['to']) to <strong>{{ $filters['to'] }}</strong>@endif
     @if($filters['search']) matching <strong>"{{ $filters['search'] }}"</strong>@endif
-    — <strong>{{ count($transactions) }}</strong> record(s) found.
+    — <strong>{{ $totalCount }}</strong> record(s) found.
 </div>
 @endif
 
-{{-- Summary --}}
-<div class="row mb-4" id="summaryCards"></div>
+{{-- Summary (server-side) --}}
+<div class="row mb-4">
+<div class="col-md-3 mb-2"><div class="card bg-secondary text-white text-center"><div class="card-body"><h6>Total Revenue</h6><h4>{{ number_format($summary['revenue'], 2) }} ETB</h4></div></div></div>
+<div class="col-md-3 mb-2"><div class="card bg-success text-white text-center"><div class="card-body"><h6>Paid Incoming</h6><h4>{{ number_format($summary['paid_invoices'], 2) }} ETB</h4></div></div></div>
+<div class="col-md-3 mb-2"><div class="card bg-warning text-white text-center"><div class="card-body"><h6>Pending Incoming</h6><h4>{{ number_format($summary['pending_invoices'], 2) }} ETB</h4></div></div></div>
+<div class="col-md-3 mb-2"><div class="card bg-warning text-white text-center"><div class="card-body"><h6>Pending Payouts</h6><h4>{{ number_format($summary['pending_com'], 2) }} ETB</h4></div></div></div>
+<div class="col-md-3 mb-2"><div class="card bg-success text-white text-center"><div class="card-body"><h6>Paid Payouts</h6><h4>{{ number_format($summary['paid_com'], 2) }} ETB</h4></div></div></div>
+<div class="col-md-3 mb-2"><div class="card bg-info text-white text-center"><div class="card-body"><h6>Total Files Returned</h6><h4>{{ $summary['files'] }}</h4></div></div></div>
+<div class="col-md-3 mb-2"><div class="card bg-primary text-white text-center"><div class="card-body"><h6>Total PIs Returned|Others</h6><h4>{{ $summary['apps'] }}</h4></div></div></div>
+<div class="col-md-3 mb-2"><div class="card bg-primary text-white text-center"><div class="card-body"><h6>Net Revenue</h6><h4>{{ number_format($summary['net'], 2) }} ETB</h4></div></div></div>
+</div>
 
 {{-- Transactions --}}
 <div class="row" id="transactionCards"></div>
+
+<div class="text-center my-3">
+<button class="btn btn-outline-primary btn-sm me-2" id="showLessBtn" style="display:none;" onclick="showLess()">Show Less</button>
+<button class="btn btn-outline-primary btn-sm" id="showMoreBtn" style="display:none;" onclick="showMore()">Show More</button>
+<div id="txLoading" class="spinner-border spinner-border-sm text-primary" role="status" style="display:none;">
+<span class="visually-hidden">Loading...</span>
+</div>
+</div>
 
 </div>
 </div>
@@ -107,8 +124,11 @@ Phone: <span id="uPhone"></span>
 </div>
 
 <script>
-const transactions = @json($transactions);
-let filteredTransactions = [...transactions];
+const txUrl = window.location.pathname + '/data';
+const filterParams = new URLSearchParams(window.location.search);
+let currentPage = 0;
+let hasMore = true;
+let loading = false;
 
 function toDateInputValue(d){
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -131,49 +151,37 @@ function setPreset(type){
     document.getElementById('filterForm').submit();
 }
 
-function renderSummary(data){
-let revenue=0,pendingInvoices=0,paidInvoices=0;
-let pendingCom=0,paidCom=0,files=0,apps=0;
+function fetchPage(page, append) {
+if (loading) return;
+loading = true;
+document.getElementById('txLoading').style.display = '';
 
-data.forEach(t=>{
-if(t.type==='invoice' && t.amount>0){
-revenue+=t.amount;
-t.is_paid ? paidInvoices+=t.amount : pendingInvoices+=t.amount;
-if(t.user_role==='insurance'){
-files++;
-}
-else{ apps++;}
-}
+const params = new URLSearchParams(filterParams);
+params.set('page', page);
 
-// Outgoing commissions (money Etera owes users). In wallet transactions these are usually negative amounts.
-if(t.type==='commission'){
-const val = Math.abs(t.amount);
-if(t.is_paid === true) paidCom += val;
-else if(t.is_paid === false) pendingCom += val;
-}
+fetch(txUrl + '?' + params.toString())
+.then(r => r.json())
+.then(res => {
+currentPage = res.page;
+hasMore = res.has_more;
+
+if (!append) document.getElementById('transactionCards').innerHTML = '';
+renderCards(res.data);
+updateButtons();
+})
+.catch(() => {
+document.getElementById('transactionCards').innerHTML += '<div class="col-12 text-center text-danger">Failed to load transactions. Please refresh.</div>';
+})
+.finally(() => {
+loading = false;
+document.getElementById('txLoading').style.display = 'none';
 });
-const net = revenue-paidCom;
-
-summaryCards.innerHTML = `
-${card('Total Revenue',revenue,'secondary')}
-${card('Paid Incoming',paidInvoices,'success')}
-${card('Pending Incoming',pendingInvoices,'warning')}
-${card('Pending Payouts',pendingCom,'warning')}
-${card('Paid Payouts',paidCom,'success')}
-${card('Total Files Returned',files,'info',false)}
-${card('Total PIs Returned|Others',apps,'primary',false)}
-${card('Net Revenue',net,'primary')}
-`;
 }
 
-function card(t,v,c,m=true){
-return `<div class="col-md-3 mb-2"><div class="card bg-${c} text-white text-center"><div class="card-body"><h6>${t}</h6><h4>${m? v.toFixed(2)+' ETB':v}</h4></div></div></div>`;
-}
-
-function renderTransactionCards(data){
-transactionCards.innerHTML='';
-data.forEach(t=>{
-transactionCards.innerHTML+=`
+function renderCards(data) {
+const container = document.getElementById('transactionCards');
+data.forEach(t => {
+container.innerHTML += `
 <div class="col-12 mb-2">
 <div class="card shadow-sm">
 <div class="card-body d-flex justify-content-between">
@@ -199,30 +207,37 @@ ${t.is_paid?'Paid':'Pending'}
 });
 }
 
+function updateButtons() {
+document.getElementById('showMoreBtn').style.display = hasMore ? '' : 'none';
+document.getElementById('showLessBtn').style.display = currentPage > 1 ? '' : 'none';
+}
+
+function showMore(){ fetchPage(currentPage + 1, true); }
+function showLess(){ fetchPage(1, false); }
+
 function viewDetails(t){
 
 const net = Math.abs(t.amount)/1.15;
 const vat = net*0.15;
 const gross = net+vat;
 
-uName.innerText=t.user;
-uPhone.innerText=t.user_phone||'N/A';
-netVal.innerText=net.toFixed(2)+' ETB';
-vatVal.innerText=vat.toFixed(2)+' ETB';
-grossVal.innerText=gross.toFixed(2)+' ETB';
+document.getElementById('uName').innerText = t.user;
+document.getElementById('uPhone').innerText = t.user_phone || 'N/A';
+document.getElementById('netVal').innerText = net.toFixed(2)+' ETB';
+document.getElementById('vatVal').innerText = vat.toFixed(2)+' ETB';
+document.getElementById('grossVal').innerText = gross.toFixed(2)+' ETB';
 
-new bootstrap.Modal(txModal).show();
+new bootstrap.Modal(document.getElementById('txModal')).show();
 }
 
 function printReceipt(){
 const w=window.open('','','width=800,height=600');
-w.document.write(`<html><body>${printArea.innerHTML}</body></html>`);
+w.document.write(`<html><body>${document.getElementById('printArea').innerHTML}</body></html>`);
 w.print();
 w.close();
 }
 
-renderSummary(filteredTransactions);
-renderTransactionCards(filteredTransactions);
+fetchPage(1, false);
 
 </script>
 
