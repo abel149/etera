@@ -2,7 +2,9 @@
 
 return [
     'operator_phones' => [
-        '0941192566'
+        '011-558-7074',
+        '011-558-6010',
+
     ],
 
     // Banks / wallets offered when saving a user's payout account (value => label)

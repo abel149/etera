@@ -237,10 +237,13 @@ new bootstrap.Modal(document.getElementById('txModal')).show();
 }
 
 function printReceipt(){
-const w=window.open('','','width=800,height=600');
-w.document.write(`<html><body>${document.getElementById('printArea').innerHTML}</body></html>`);
-w.print();
-w.close();
+const w = window.open('','_blank','width=800,height=600');
+if (!w) { alert('Please allow popups to print.'); return; }
+w.document.open();
+w.document.write(`<html><head><title>Receipt</title></head><body>${document.getElementById('printArea').innerHTML}</body></html>`);
+w.document.close();
+w.focus();
+setTimeout(function(){ w.print(); }, 300);
 }
 
 fetchPage(1, false);

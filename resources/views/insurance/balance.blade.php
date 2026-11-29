@@ -174,8 +174,7 @@
 <div class="d-flex justify-content-between mb-3">
 <div>
 <strong>Etera</strong><br>
-TIN: 123456789<br>
-Phone: +251 911 000 000<br>
+Phone: 011-558-7074<br>
 Address: Addis Ababa, Ethiopia
 </div>
 
@@ -303,10 +302,13 @@ new bootstrap.Modal(document.getElementById('txModal')).show();
 }
 
 window.printReceipt = function(){
-const w = window.open('','','width=800,height=600');
-w.document.write(`<html><body>${document.getElementById('printArea').innerHTML}</body></html>`);
-w.print();
-w.close();
+const w = window.open('','_blank','width=800,height=600');
+if (!w) { alert('Please allow popups to print.'); return; }
+w.document.open();
+w.document.write(`<html><head><title>Receipt</title></head><body>${document.getElementById('printArea').innerHTML}</body></html>`);
+w.document.close();
+w.focus();
+setTimeout(function(){ w.print(); }, 300);
 }
 
 // Load first page
