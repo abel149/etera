@@ -1247,7 +1247,7 @@
                     </div>
                     </div>{{-- /price-table-section --}}
 
-                    @if (auth()->check() && !$proforma->userAlreadyApplied(auth()->user()->id) && auth()->user()->dealers)
+                    @if (auth()->check() && !$proforma->userAlreadyApplied(auth()->user()->id) && (auth()->user()->dealers || (auth()->user()->role === 'garage' && !$actsAsShop)))
                     <div class="margin-top-15" style="background: rgba(13,148,136,0.05); border: 1px solid rgba(13,148,136,0.15); border-radius: 8px; padding: 14px 16px;">
                         <label for="application_notes" style="font-weight: 600; font-size: 0.88rem; color: var(--etera-teal-light, #4dd0c4); display:block; margin-bottom: 6px;">
                             <i class="bx bx-message-detail" style="margin-right:4px;"></i>Additional Notes <span style="font-weight:400; color:#aaa;">(optional)</span>
@@ -1260,8 +1260,8 @@
                     @endif
 
                     @if (auth()->check() && !$proforma->userAlreadyApplied(auth()->user()->id))
-                    @if (auth()->user()->dealers || auth()->user()->shop_garage == 1)
-                    {{-- Submission Mode Toggle (only for dealers and dual service providers who can choose between prices and PDF) --}}
+                    @if (auth()->user()->dealers || auth()->user()->shop_garage == 1 || auth()->user()->role === 'garage')
+                    {{-- Submission Mode Toggle (dealers, dual service providers, and garages can choose between prices and PDF) --}}
                     <div class="margin-top-15" id="submissionModeToggle" style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button type="button" id="modePriceBtn" onclick="setSubmissionMode('price')"
                             style="flex:1; min-width:140px; padding:9px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; cursor:pointer; border:2px solid rgba(13,148,136,0.5); background:rgba(13,148,136,0.18); color:var(--etera-teal-light,#4dd0c4); transition:all .2s;">
@@ -1301,10 +1301,7 @@
                     <input type="hidden" name="encrypted_pdf" id="hiddenEncryptedPdf">
                     <input type="hidden" name="encrypted_aes_key" id="hiddenEncryptedAesKey">
 @endif
-@if (auth()->check() && !$proforma->userAlreadyApplied(auth()->user()->id) && auth()->user()->role == 'garage' && !$actsAsShop)
-    {{-- Only show price entry for plain garages (not acting as shop) --}}
-    <input type="hidden" name="submission_mode" id="hiddenSubmissionMode" value="price">
-@endif
+{{-- Plain garages now use the shared submission_mode + toggle above --}}
                     <input type="hidden" name="aes_iv" id="hiddenAesIv">
                     <input type="hidden" name="pdf_data" id="hiddenPdfData">
                     <input type="hidden" name="pdf_filename" id="hiddenPdfFilename">
@@ -1702,9 +1699,8 @@
                         }
                     } else {
                         // Garage: validate the repair estimate amount
-                        // shop_garage providers may substitute a PDF/image in place of a price
-                        const isShopGarageProvider = {{ auth()->user()?->shop_garage == 1 ? 'true' : 'false' }};
-                        if (!(hasPdfData && isShopGarageProvider)) {
+                        // Garages may substitute a PDF/image in place of a price
+                        if (!hasPdfData) {
                             const amtInput = form.querySelector('#total-amount');
                             const amt = amtInput ? parseFloat(amtInput.value) || 0 : 0;
                             if (amt < 1) {
