@@ -519,7 +519,10 @@ class Proforma extends Model implements HasMedia
             } elseif ($isAdminInboxed) {
                 return true;
             } else {
-                return ($this->required_number_of_garages - $this->applications()->where('from', 'garage')->count()) > 0;
+                // Public float slot: only open slots not already taken or reserved
+                // by inboxes count — same math as applicationBlockReason().
+                $applied = $this->applications()->where('from', 'garage')->count();
+                return ($this->required_number_of_garages - $applied - $this->reservedSlotCount('garage')) > 0;
             }
         }
 
@@ -572,6 +575,20 @@ class Proforma extends Model implements HasMedia
         // Dual-service (as shop) and garages: count used slots plus slots still reserved by inboxes.
         $from = $asShop ? 'shop' : 'garage';
         $applied = $this->applications()->where('from', $from)->count();
+        $reserved = $this->reservedSlotCount($from);
+
+        return ($required - $applied - $reserved) > 0 ? null : $fullMessage;
+    }
+
+    /**
+     * Slots still held for inboxed partners/admins of a given applicant type.
+     * Each distinct insurance inbox_group reserves one slot; each admin inbox
+     * reserves one slot; legacy ungrouped insurance inboxes reserve
+     * max(1, partner quota - partner applications).
+     */
+    protected function reservedSlotCount(string $from): int
+    {
+        $asShop = $from === 'shop';
 
         $pending = $this->inboxes()
             ->whereIn('source', ['insurance', 'admin'])
@@ -590,7 +607,7 @@ class Proforma extends Model implements HasMedia
             $reserved += max(1, $quota - $partnerApplied);
         }
 
-        return ($required - $applied - $reserved) > 0 ? null : $fullMessage;
+        return $reserved;
     }
 
     /** Proformas list URL for an applicant (used for graceful "go back" redirects). */
