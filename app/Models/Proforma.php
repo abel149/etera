@@ -824,8 +824,13 @@ class Proforma extends Model implements HasMedia
      * Calculate proforma price using the same logic as /verify route
      * Returns the total amount that would be charged
      */
-    public function calculatePrice()
+    public function calculatePrice(bool $ignoreOverride = false)
     {
+        // Admin-set per-file insurance rate override (NET rate, pre-VAT)
+        $costOverride = $ignoreOverride
+            ? null
+            : \App\Models\InsuranceCostOverride::where('proforma_id', $this->id)->value('amount');
+
         $latestCost = \App\Models\Cost::orderBy('created_at', 'desc')->first();
         if (!$latestCost) {
             return 0;
@@ -841,7 +846,9 @@ class Proforma extends Model implements HasMedia
                 return 0;
             }
 
-            $perProformaCost = (float) ($latestCost->insurance_proforma ?? 0);
+            $perProformaCost = $costOverride !== null
+                ? (float) $costOverride
+                : (float) ($latestCost->insurance_proforma ?? 0);
             if ($perProformaCost <= 0) {
                 return 0;
             }
@@ -908,7 +915,9 @@ class Proforma extends Model implements HasMedia
         // ===== INSURANCE TYPE (legacy 3+3) =====
         elseif ($type === 'insurance') {
             if (!$this->insured) {
-                $perProformaCost = (float) ($latestCost->insurance_proforma ?? 0);
+                $perProformaCost = $costOverride !== null
+                    ? (float) $costOverride
+                    : (float) ($latestCost->insurance_proforma ?? 0);
                 $totalParts = $this->parts()->count();
 
                 $filledGroups = \App\Models\ProformaApplication::where('proforma_id', $this->id)

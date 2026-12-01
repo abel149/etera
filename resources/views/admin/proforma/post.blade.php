@@ -211,7 +211,7 @@
       <div class="card mt-4">
         <div class="card-body">
           <h5 class="mb-1">Shop &amp; Garage Commission</h5>
-          <p class="text-muted mb-3">Leave the amount blank to use the default. Changes are locked once the proforma is sent to owner.</p>
+          <p class="text-muted mb-3">Override replaces the commission <strong>rate</strong> — for shops it is still prorated by parts filled. Leave blank to use the default. Changes are locked once the proforma is sent to owner.</p>
 
           <form action="{{ url('/admin/commission-overrides/' . $proforma->id) }}" method="POST">
             @csrf
@@ -222,7 +222,7 @@
                     <th>Applicant</th>
                     <th>Role</th>
                     <th>Default (ETB)</th>
-                    <th style="width:180px">Override (ETB)</th>
+                    <th style="width:180px">Override Rate (ETB)</th>
                     <th>Reason (optional)</th>
                     <th>Payable (ETB)</th>
                   </tr>
@@ -255,6 +255,55 @@
         </div>
       </div>
       @endif
+    @endif
+
+    {{-- Insurance cost override --}}
+    @if($proforma->status === 'closed' && in_array(auth()->user()->role, ['admin', 'superadmin']) && (new \App\Services\CommissionCalculator())->usesInsuranceCommission($proforma))
+      @php
+        $insuranceCostOverride = \App\Models\InsuranceCostOverride::with('setBy')
+            ->where('proforma_id', $proforma->id)->first();
+        $standardRate = \App\Models\InsuranceCost::resolveForPoster(
+            $proforma->poster,
+            \App\Models\Cost::latest()->first() ?? new \App\Models\Cost(),
+            (bool) $proforma->insured
+        );
+      @endphp
+      <div class="card mt-4">
+        <div class="card-body">
+          <h5 class="mb-1">Insurance Cost Override</h5>
+          <p class="text-muted mb-3">
+            Standard rate for this file: <strong>{{ number_format($standardRate, 2) }} ETB</strong> (net per group/part calculation).
+            The rate is multiplied by filled groups and prorated by parts at billing; VAT (15%) is added on top.
+            Leave blank to use the standard rate. Changes are locked once the proforma is sent to owner.
+          </p>
+
+          <form action="{{ url('/admin/insurance-cost-override/' . $proforma->id) }}" method="POST">
+            @csrf
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label">Rate Override (ETB, net)</label>
+                <input type="number" step="0.01" min="0" class="form-control"
+                       name="amount" value="{{ $insuranceCostOverride?->amount }}" placeholder="{{ number_format($standardRate, 2) }}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Reason (optional)</label>
+                <input type="text" maxlength="255" class="form-control"
+                       name="reason" value="{{ $insuranceCostOverride->reason ?? '' }}">
+              </div>
+              <div class="col-md-3">
+                <button type="submit" class="btn btn-primary btn-sm">Save Rate</button>
+              </div>
+            </div>
+            @if($insuranceCostOverride)
+              <p class="text-muted small mt-2 mb-0">
+                Rate set to {{ number_format((float) $insuranceCostOverride->amount, 2) }} ETB
+                @if($insuranceCostOverride->setBy) by {{ $insuranceCostOverride->setBy->name }} @endif
+                — billed as rate × filled groups (parts-prorated), plus VAT. Clear the amount to restore the standard rate.
+              </p>
+            @endif
+          </form>
+        </div>
+      </div>
     @endif
 
     {{-- Media Section --}}

@@ -1715,14 +1715,22 @@ Route::get('/verify/{proforma}', function (Proforma $proforma) {
         */
         elseif ($type === 'insurance') {
 
-            $perProformaCost = \App\Models\InsuranceCost::resolveForPoster(
-                $proforma->poster,
-                $latestCost,
-                (bool) $proforma->insured
-            );
+            // Admin-set per-file cost override (NET rate, pre-VAT). When set, it
+            // replaces the resolved insurance rate — group/proration math below
+            // still applies on top of it. 0 means a free file.
+            $costOverride = \App\Models\InsuranceCostOverride::where('proforma_id', $proforma->id)->value('amount');
 
-            if ($perProformaCost <= 0) {
-                throw new Exception('Invalid insurance cost');
+            if ($costOverride !== null) {
+                $perProformaCost = (float) $costOverride;
+            } else {
+                $perProformaCost = \App\Models\InsuranceCost::resolveForPoster(
+                    $proforma->poster,
+                    $latestCost,
+                    (bool) $proforma->insured
+                );
+                if ($perProformaCost <= 0) {
+                    throw new Exception('Invalid insurance cost');
+                }
             }
 
             // Count distinct groups that received at least one application
@@ -2027,6 +2035,41 @@ Route::post('/commission-overrides/{proforma}', function (Request $request, Prof
     });
 
     return redirect()->back()->with('success', 'Commission amounts saved.');
+})->middleware('auth.user');
+
+// Admin: set/clear the per-file insurance cost override (only while proforma is closed)
+Route::post('/insurance-cost-override/{proforma}', function (Request $request, Proforma $proforma) {
+
+    abort_unless(in_array(auth()->user()->role, ['admin', 'superadmin']), 403);
+
+    if ($proforma->status !== 'closed') {
+        return redirect()->back()->with('error', 'Insurance cost can only be changed while the proforma is closed.');
+    }
+
+    if (!(new \App\Services\CommissionCalculator())->usesInsuranceCommission($proforma)) {
+        return redirect()->back()->with('error', 'This proforma does not use insurance billing.');
+    }
+
+    $data = $request->validate([
+        'amount' => 'nullable|numeric|min:0|max:100000000',
+        'reason' => 'nullable|string|max:255',
+    ]);
+
+    if (!isset($data['amount']) || $data['amount'] === '') {
+        \App\Models\InsuranceCostOverride::where('proforma_id', $proforma->id)->delete();
+        return redirect()->back()->with('success', 'Insurance cost override cleared — standard rate will be used.');
+    }
+
+    \App\Models\InsuranceCostOverride::updateOrCreate(
+        ['proforma_id' => $proforma->id],
+        [
+            'amount' => $data['amount'],
+            'reason' => $data['reason'] ?? null,
+            'set_by' => auth()->id(),
+        ]
+    );
+
+    return redirect()->back()->with('success', 'Insurance cost override saved.');
 })->middleware('auth.user');
 
 

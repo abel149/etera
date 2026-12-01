@@ -48,7 +48,7 @@ class CommissionCalculator
                 return null;
             }
 
-            $default = $this->defaultAmount($application, $user->role, $commissions, $partsCount);
+            $default  = $this->defaultAmount($application, $user->role, $commissions, $partsCount);
             $override = $overrides->has($application->id) ? (float) $overrides[$application->id] : null;
 
             return [
@@ -56,19 +56,23 @@ class CommissionCalculator
                 'user'        => $user,
                 'default'     => $default,
                 'override'    => $override,
-                'final'       => $override ?? $default,
+                // Override replaces the commission RATE (shopPay/garagePay),
+                // not the payable — shop proration still applies on top of it.
+                'final'       => $override !== null
+                    ? $this->defaultAmount($application, $user->role, $commissions, $partsCount, $override)
+                    : $default,
             ];
         })->filter()->values();
     }
 
-    private function defaultAmount($application, ?string $role, ?Commission $commissions, int $proformaPartsCount): float
+    private function defaultAmount($application, ?string $role, ?Commission $commissions, int $proformaPartsCount, ?float $rateOverride = null): float
     {
         if ($role === 'garage') {
-            return (float) ($commissions->garagePay ?? 0);
+            return $rateOverride ?? (float) ($commissions->garagePay ?? 0);
         }
 
         // Pro-rata for shops: scale by parts filled / total parts
-        $shopPay     = (float) ($commissions->shopPay ?? 0);
+        $shopPay     = $rateOverride ?? (float) ($commissions->shopPay ?? 0);
         $totalParts  = (int) ($application->total_parts_count ?? 0);
         $filledParts = (int) ($application->filled_parts_count ?? 0);
 
