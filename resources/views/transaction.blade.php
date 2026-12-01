@@ -482,7 +482,14 @@
     $shopApps        = $proforma->applicationsFromShops()->get();
     $garageApps      = $proforma->applicationsFromGarages()->get();
     $filledShops     = $shopApps->count();
-    $filledGarages   = $garageApps->count();
+    // Dual-service providers apply with from='shop' and cover both sides —
+    // count them as garage groups too (garageApps is always 0 for dual files).
+    // Covers explicit insurance_shop_garage + legacy 3+3 proformas alike.
+    $isDualService   = $isShopGarage || ($isInsurance && $requiredShops > 0 && $requiredGarages > 0);
+    $filledGarages   = $isDualService ? $shopApps->count() : $garageApps->count();
+    // Dual-service files keep their requirement in required_shops and store 0
+    // in required_garages — use the shop count as the garage requirement too.
+    $requiredGarages = $isDualService && $requiredGarages === 0 ? $requiredShops : $requiredGarages;
 
     $partsFilled     = (int)$shopApps->sum('filled_parts_count');
     $totalPartSlots  = ($isInsurance && !$isGarageOnly && $totalParts > 0)

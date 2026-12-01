@@ -853,14 +853,16 @@ class Proforma extends Model implements HasMedia
                 return 0;
             }
 
+            // Public applicants (no inbox) get inbox_group = NULL — each still
+            // occupies one slot, so count them as their own groups.
             $filledGroups = \App\Models\ProformaApplication::where('proforma_id', $this->id)
                 ->whereNotNull('inbox_group')
                 ->distinct()
                 ->pluck('inbox_group')
-                ->count();
-            if ($filledGroups <= 0) {
-                $filledGroups = \App\Models\ProformaApplication::where('proforma_id', $this->id)->count();
-            }
+                ->count()
+                + \App\Models\ProformaApplication::where('proforma_id', $this->id)
+                    ->whereNull('inbox_group')
+                    ->count();
 
             $totalParts = $this->parts()->count();
             $isGarageOnly = $this->isGarageOnlyInsurance();
@@ -920,14 +922,16 @@ class Proforma extends Model implements HasMedia
                     : (float) ($latestCost->insurance_proforma ?? 0);
                 $totalParts = $this->parts()->count();
 
+                // Public applicants (no inbox) get inbox_group = NULL — each still
+                // occupies one slot, so count them as their own groups.
                 $filledGroups = \App\Models\ProformaApplication::where('proforma_id', $this->id)
                     ->whereNotNull('inbox_group')
                     ->distinct()
                     ->pluck('inbox_group')
-                    ->count();
-                if ($filledGroups <= 0) {
-                    $filledGroups = \App\Models\ProformaApplication::where('proforma_id', $this->id)->count();
-                }
+                    ->count()
+                    + \App\Models\ProformaApplication::where('proforma_id', $this->id)
+                        ->whereNull('inbox_group')
+                        ->count();
 
                 if ($totalParts > 0 && $perProformaCost > 0) {
                     $partsFilled = (int) \App\Models\ProformaApplication::where('proforma_id', $this->id)

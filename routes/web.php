@@ -1733,13 +1733,11 @@ Route::get('/verify/{proforma}', function (Proforma $proforma) {
                 }
             }
 
-            // Count distinct groups that received at least one application
-            $filledGroups = $allApplications->whereNotNull('inbox_group')->pluck('inbox_group')->unique()->count();
-
-            // Fallback: if no grouped applications, count all applications
-            if ($filledGroups <= 0) {
-                $filledGroups = $allApplications->count();
-            }
+            // Count distinct groups that received at least one application.
+            // Public applicants (no inbox record) get inbox_group = NULL — each
+            // still occupies one slot, so count them as their own groups.
+            $filledGroups = $allApplications->whereNotNull('inbox_group')->pluck('inbox_group')->unique()->count()
+                + $allApplications->whereNull('inbox_group')->count();
 
             $totalParts = $proformaPartsCount;
             $shopPartsFilled = (int) $allApplications->where('from', 'shop')->sum('filled_parts_count');
