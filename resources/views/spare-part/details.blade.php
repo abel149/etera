@@ -1844,9 +1844,9 @@
                 if (priceTable)  priceTable.style.display  = 'none';
                 if (modeInput)   modeInput.value = 'pdf';
                 // Clear any entered prices so they don't interfere
-                document.querySelectorAll('.unit-price-input').forEach(inp => { inp.value = ''; });
+                document.querySelectorAll('.unit-price-input').forEach(inp => { inp.value = ''; inp.removeAttribute('required'); inp.disabled = true; });
                 const totalAmtEl = document.getElementById('total-amount');
-                if (totalAmtEl) totalAmtEl.value = '';
+                if (totalAmtEl) { totalAmtEl.value = ''; totalAmtEl.removeAttribute('required'); totalAmtEl.disabled = true; }
                 calculateAmounts();
             } else {
                 Object.assign(priceBtn.style, activeStyle);
@@ -1854,6 +1854,10 @@
                 if (pdfSection) pdfSection.style.display  = 'none';
                 if (priceTable) priceTable.style.display  = '';
                 if (modeInput)  modeInput.value = 'price';
+                // Restore price fields when switching back
+                document.querySelectorAll('.unit-price-input').forEach(inp => { inp.disabled = false; });
+                const totalAmtEl = document.getElementById('total-amount');
+                if (totalAmtEl) { totalAmtEl.disabled = false; totalAmtEl.setAttribute('required', ''); }
                 // Clear any attached PDF
                 clearPdfUpload();
             }

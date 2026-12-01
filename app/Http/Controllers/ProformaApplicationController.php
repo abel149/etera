@@ -107,8 +107,7 @@ class ProformaApplicationController extends Controller
                     if ($isEncrypted) {
                         $request->validate(['encrypted_amount' => 'required|string']);
                     } else {
-                        $garagePdfBypass = auth()->user()->shop_garage == 1
-                            && ($request->filled('encrypted_pdf') || $request->filled('pdf_data'));
+                        $garagePdfBypass = $request->filled('encrypted_pdf') || $request->filled('pdf_data');
                         if (!$garagePdfBypass) {
                             $request->validate([
                                 'amount' => 'required|numeric|min:1',
