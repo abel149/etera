@@ -3120,7 +3120,12 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
         Route::get('proforma/{proforma}/manage-inboxes', function (Proforma $proforma) {
             abort_if($proforma->poster_id !== auth()->id(), 403);
 
-            $shopUserIds   = \App\Models\User::where('role', 'shop')->pluck('id');
+            // Dual-service files manage all dual providers (shop_garage=1, any
+            // role) on the shop side — garage inboxes are never created for them.
+            $isDualManage  = $proforma->isShopGarageInsurance();
+            $shopUserIds   = $isDualManage
+                ? \App\Models\User::where('shop_garage', 1)->pluck('id')
+                : \App\Models\User::where('role', 'shop')->pluck('id');
             $garageUserIds = \App\Models\User::where('role', 'garage')->pluck('id');
 
             $shopInboxes = \App\Models\Inbox::with('user')
@@ -3142,9 +3147,10 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
             $spare_part_partners = auth()->user()->sparePartPartners();
             $garage_partners     = auth()->user()->garagePartners();
 
-            // For insurance_shop_garage type, only show shops with shop_garage = 1
+            // For insurance_shop_garage type, show every dual-capable provider
+            // (shop_garage=1 — includes garage-role dual providers).
             if ($proforma->proforma_type === 'insurance_shop_garage') {
-                $all_shops = \App\Models\User::where('role', 'shop')->where('shop_garage', 1)->orderBy('name')->get();
+                $all_shops = \App\Models\User::where('shop_garage', 1)->orderBy('name')->get();
             } else {
                 $all_shops = \App\Models\User::where('role', 'shop')->orderBy('name')->get();
             }
@@ -3166,12 +3172,13 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
             }
 
             $appliedUserIds = $proforma->applications()->pluck('application_by')->map(fn($id) => (int)$id)->toArray();
-            $allShopUserIds = \App\Models\User::where('role', 'shop')->pluck('id')->toArray();
-            $shopUserQuery  = \App\Models\User::where('role', 'shop');
-            if ($proforma->isShopGarageInsurance()) {
-                $shopUserQuery->where('shop_garage', 1);
-            }
-            $shopUserIds    = $shopUserQuery->pluck('id')->toArray();
+            // Dual files: every shop_garage=1 provider (any role) is managed on
+            // the shop side — lock checks and desired filters must include them.
+            $isDualManage   = $proforma->isShopGarageInsurance();
+            $allShopUserIds = $isDualManage
+                ? \App\Models\User::where('shop_garage', 1)->pluck('id')->toArray()
+                : \App\Models\User::where('role', 'shop')->pluck('id')->toArray();
+            $shopUserIds    = $allShopUserIds;
             $garageUserIds  = \App\Models\User::where('role', 'garage')->pluck('id')->toArray();
             $shopGroupsUsed   = 0;
             $garageGroupsUsed = 0;

@@ -305,7 +305,7 @@ select.js-select2-garage { display: none; }
                         @if($garageGroupCount === 0)
                             <div class="alert alert-secondary d-flex align-items-center gap-2">
                                 <i class="bx bx-lock fs-5"></i>
-                                <span>Garage inbox groups are <strong>not applicable</strong> for this <em>Shop Only</em> proforma.</span>
+                                <span>Garage inbox groups are <strong>not applicable</strong> for this <em>{{ $proforma->isShopGarageInsurance() ? 'Shop + Garage (dual service — providers are managed in the shop groups)' : 'Shop Only' }}</em> proforma.</span>
                             </div>
                         @else
                         @for($grp = 1; $grp <= $garageGroupCount; $grp++)
