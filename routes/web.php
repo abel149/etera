@@ -1761,7 +1761,7 @@ Route::get('/verify/{proforma}', function (Proforma $proforma) {
                 // Garage is charged per filled group (each group includes a garage application)
                 $garagePortion = $perProformaCost * $filledGroups;
 
-                $insuranceTotal = $shopPortion + $garagePortion;
+                $insuranceTotal = $garagePortion;
             } elseif ($totalParts > 0) {
                 // Shop-only: prorate by parts filled across all groups
                 $insuranceTotal = $perProformaCost * ($shopPartsFilled / $totalParts);

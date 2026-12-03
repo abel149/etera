@@ -880,7 +880,7 @@ class Proforma extends Model implements HasMedia
                 // Garage is charged per filled group (each group includes a garage application)
                 $garagePortion = $perProformaCost * $filledGroups;
 
-                return round($shopPortion + $garagePortion, 2);
+                return round($garagePortion, 2);
             } elseif ($totalParts > 0) {
                 $partsFilled = (int) \App\Models\ProformaApplication::where('proforma_id', $this->id)
                     ->where('from', 'shop')
