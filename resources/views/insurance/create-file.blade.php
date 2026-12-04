@@ -126,7 +126,7 @@
                                     <div class="row g-2 mb-3">
                                     {{-- Number of Shops (Standard / Shop Only) --}}
                                     <div class="col-12 col-lg-6" id="numberOfShopsWrapper">
-                                        <label for="number_of_proformas" class="form-label">Number of Required Shops</label>
+                                        <label for="number_of_proformas" id="numberOfShopsLabel" class="form-label">Number of Required Shops</label>
                                         <select name="number_of_proformas" id="number_of_proformas" class="form-select">
                                             <option value="1" {{ old('number_of_proformas') == '1' ? 'selected' : '' }}>1 Shop</option>
                                             <option value="2" {{ old('number_of_proformas') == '2' ? 'selected' : '' }}>2 Shops</option>
@@ -1046,6 +1046,25 @@ document.addEventListener('DOMContentLoaded', () => {
             if (shopGroupsWrapper)      shopGroupsWrapper.style.display      = '';
             if (garageGroupsWrapper)    garageGroupsWrapper.style.display    = '';
         }
+
+        // Dual service reuses the shop-side count + groups, but most dual
+        // providers are garages — relabel so the UI isn't misleading.
+        const noun   = type === 'insurance_shop_garage' ? 'Garage' : 'Shop';
+        const plural = noun + 's';
+        const shopsCountLabel = document.getElementById('numberOfShopsLabel');
+        if (shopsCountLabel) shopsCountLabel.textContent = 'Number of Required ' + plural;
+        const shopsCountSelect = document.getElementById('number_of_proformas');
+        if (shopsCountSelect) {
+            [...shopsCountSelect.options].forEach(o => {
+                o.textContent = o.value + ' ' + (o.value === '1' ? noun : plural);
+            });
+        }
+        const shopGroupsHeading = document.querySelector('#shopGroupsWrapper h6');
+        if (shopGroupsHeading) shopGroupsHeading.textContent = plural;
+        document.querySelectorAll('#shopGroupsWrapper .shop-inbox-group').forEach(g => {
+            const lbl = g.querySelector('.form-label');
+            if (lbl) lbl.textContent = (g.dataset.group === '1' ? plural : 'Additional ' + plural) + ' — Slot ' + g.dataset.group;
+        });
 
         if (damageSeverityWrapper) {
             damageSeverityWrapper.style.display = type === 'insurance_shop_only' ? 'none' : '';
