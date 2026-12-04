@@ -71,10 +71,8 @@
                   <td class="proportional">{{ $proforma->customer_phone_number ?? 'N/A' }}</td>
                 </tr>
                 <tr>
-                  <td class="no-wrap"><b>Agent Phone</b></td>
-                  <td class="proportional">{{ $proforma->agent_phone_number ?? 'N/A' }}</td>
-                  <td class="no-wrap"><b>Poster Phone</b></td>
-                  <td class="proportional">{{ $proforma->poster->phone_number ?? 'N/A' }}</td>
+                  <td class="no-wrap"><b>Officer Number</b></td>
+                  <td class="proportional" colspan="3">{{ $proforma->poster->phone_number ?? 'N/A' }}</td>
                 </tr>
 
                 <tr>

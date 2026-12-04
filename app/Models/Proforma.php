@@ -201,7 +201,10 @@ class Proforma extends Model implements HasMedia
     {
         return $this->inboxes()
             ->where('source', 'admin')
-            ->whereHas('user', fn($q) => $q->where('role', 'shop'))
+            ->whereHas('user', fn($q) => $this->isShopGarageInsurance()
+                // Dual providers can be garage-role — they occupy shop-side slots
+                ? $q->where('shop_garage', 1)
+                : $q->where('role', 'shop'))
             ->count();
     }
 
