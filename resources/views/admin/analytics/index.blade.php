@@ -289,7 +289,7 @@ action="{{ route('finance.markPaid', $summary->user->id) }}"
                                                 <td class="{{ $row['amount'] >= 0 ? 'text-success fw-bold' : 'text-danger fw-bold' }}">
                                                     {{ number_format($row['amount'], 2) }} ETB
                                                 </td>
-                                                <td>{{ \Carbon\Carbon::parse($row['date'])->format('Y-m-d h:i A') }}</td>
+                                                <td>{{ \Carbon\Carbon::parse($row['created_at'])->setTimezone('Africa/Addis_Ababa')->format('Y-m-d h:i A') }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
