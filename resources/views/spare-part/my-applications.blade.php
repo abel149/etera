@@ -154,7 +154,7 @@ class="current"
                             <td>
                                 <span class="badge {{ $statusClass }}">{{ ucfirst($status) }}</span>
                                 @if(!empty($proforma->decrypted_at))
-                                <span class="badge bg-info ms-1" title="Viewed by Insurance on {{ \Carbon\Carbon::parse($proforma->decrypted_at)->format('M d, Y') }}"><i class="bx bx-check-circle"></i> Viewed</span>
+                                <span class="badge bg-info ms-1" title="Viewed by Insurance on {{ \Carbon\Carbon::parse($proforma->decrypted_at)->setTimezone('Africa/Addis_Ababa')->format('M d, Y') }}"><i class="bx bx-check-circle"></i> Viewed</span>
                                 @endif
                             </td>
                             <td>
@@ -264,7 +264,7 @@ class="current"
                     @if($isViewed)
                     <div class="alert alert-info py-2 px-3 d-flex align-items-center gap-2 mb-2" style="font-size:0.85rem;">
                         <i class='bx bx-check-circle fs-5'></i>
-                        <span><strong>Viewed by Insurance</strong> — {{ \Carbon\Carbon::parse($proforma->decrypted_at)->format('M d, Y h:i A') }}</span>
+                        <span><strong>Viewed by Insurance</strong> — {{ \Carbon\Carbon::parse($proforma->decrypted_at)->setTimezone('Africa/Addis_Ababa')->format('M d, Y h:i A') }}</span>
                         @if($hasRank)
                         <span class="ms-auto badge bg-warning text-dark" style="font-size:0.82rem;">Your Rank: {{ $application->rank_label }}</span>
                         @endif

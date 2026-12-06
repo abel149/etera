@@ -111,7 +111,7 @@ class UserBalanceController extends Controller
                 ->values()
                 ->map(function ($t) use ($user) {
                     return [
-                        'date'          => $t['date']->format('Y-m-d H:i:s'),
+                        'date'          => $t['date']->copy()->setTimezone('Africa/Addis_Ababa')->format('Y-m-d H:i:s'),
                         'type'          => $t['type'],
                         'reference'     => $t['reason'],
                         'user'          => $user->name ?? '',

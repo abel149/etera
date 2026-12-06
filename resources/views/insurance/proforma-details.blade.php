@@ -203,7 +203,7 @@
         @if($proforma->decrypted_at)
         <div class="mb-3 text-center">
             <span class="badge bg-info px-3 py-2" style="font-size: 0.85rem;">
-                <i class="bx bx-check-circle me-1"></i>Viewed & Decrypted: {{ \Carbon\Carbon::parse($proforma->decrypted_at)->format('M d, Y h:i A') }}
+                <i class="bx bx-check-circle me-1"></i>Viewed & Decrypted: {{ \Carbon\Carbon::parse($proforma->decrypted_at)->setTimezone('Africa/Addis_Ababa')->format('M d, Y h:i A') }}
             </span>
         </div>
         @endif
