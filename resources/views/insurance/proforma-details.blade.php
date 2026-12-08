@@ -279,7 +279,7 @@
                          data-license-image="{{ $application->applicationBy->license_image ? asset('storage/' . $application->applicationBy->license_image) : '' }}"
                          data-bank-account="{{ $application->applicationBy->bankAccounts->first()?->bank_name }} {{ $application->applicationBy->bankAccounts->first()?->account_number }}"
                          data-notes='@json($application->notes ?? '')'
-                         data-application-date="{{ $application->created_at?->format('F j, Y') }}"
+                         data-application-date="{{ $application->created_at?->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}"
                          data-amount="{{ $application->amount ?? 0 }}"
                          data-amount-is-encrypted="{{ $application->amount_is_encrypted && $application->encrypted_amount ? '1' : '0' }}"
                          data-customer-name="{{ $proforma->customer_name ?? 'N/A' }}"
@@ -316,7 +316,7 @@
                                 @php $bank = $application->applicationBy->bankAccounts->first(); @endphp
                                 <div class="col-12"><span><b class="font-17">Bank Account #: </b><span class="text-secondary font-16">{{ $bank ? $bank->bank_name . ' — ' . $bank->account_number : '—' }}</span></span></div>
                                 <div class="col-12"><span><b class="font-17">Location: </b><span class="text-secondary font-16">{{ $application->applicationBy->location }}</span></span></div>
-                                <div class="col-12"><span><b class="font-17">Application Date: </b><span class="text-secondary font-16">{{ $application->created_at?->format('F j, Y') }}</span></span></div>
+                                <div class="col-12"><span><b class="font-17">Application Date: </b><span class="text-secondary font-16">{{ $application->created_at?->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}</span></span></div>
                             </div>
 
                             {{-- Cover page: proforma invoice details + parts requested. Prices live inside the attached (encrypted) PDF. --}}
@@ -415,7 +415,7 @@
                          data-amount="{{ $application->amount ?? 0 }}"
                          data-amount-is-encrypted="{{ $application->amount_is_encrypted && $application->encrypted_amount ? '1' : '0' }}"
                          data-notes="{{ $application->notes ?? '' }}"
-                         data-application-date="{{ $application->created_at?->format('F j, Y') }}">
+                         data-application-date="{{ $application->created_at?->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}">
 
 
                         <div class="card-stamp">
@@ -477,7 +477,7 @@
                                 </div>
                                 <div class="col-12">
                                     <span><b class="font-17">Application Date: </b>
-                                        <span class="text-secondary font-16">{{ $application->created_at?->format('F j, Y') }}</span>
+                                        <span class="text-secondary font-16">{{ $application->created_at?->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}</span>
                                     </span>
                                 </div>
                             </div>
@@ -630,7 +630,7 @@
                          data-encrypted-amount="{{ $application->encrypted_amount ?? '' }}"
                          data-amount-is-encrypted="{{ $application->amount_is_encrypted && $application->encrypted_amount ? '1' : '0' }}"
                          data-notes="{{ $application->notes ?? '' }}"
-                         data-application-date="{{ $application->created_at?->format('F j, Y') }}">
+                         data-application-date="{{ $application->created_at?->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}">
 
                         <div class="card-stamp">
                             @if($application->applicationBy->stamp_image)
@@ -677,7 +677,7 @@
                                 </div>
                                 <div class="col-12">
                                     <span><b class="font-17">Application Date: </b>
-                                        <span class="text-secondary font-16">{{ $application->created_at?->format('F j, Y') }}</span>
+                                        <span class="text-secondary font-16">{{ $application->created_at?->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}</span>
                                     </span>
                                 </div>
                             </div>

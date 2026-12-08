@@ -158,7 +158,7 @@ class="current"
                                 @endif
                             </td>
                             <td>
-                                <small>{{ $application->created_at->format('M d, Y') }}</small>
+                                <small>{{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('M d, Y') }}</small>
                             </td>
                             <td>
                                 @if($proforma)
@@ -257,7 +257,7 @@ class="current"
                                     {{ ucfirst($application->from ?? '-') }}
                                 </span>
                             </p>
-                            <p class="mb-1"><strong>Applied On:</strong> {{ $application->created_at->format('M d, Y h:i A') }}</p>
+                            <p class="mb-1"><strong>Applied On:</strong> {{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('M d, Y h:i A') }}</p>
                         </div>
                     </div>
 

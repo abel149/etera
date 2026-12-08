@@ -239,7 +239,7 @@
                         {{-- PDF-only card --}}
                         <div class="col-12 mb-4 application-card" data-index="{{ $index }}" @if(($proforma->required_number_of_shops ?? 0) == 0 && ($proforma->required_number_of_garages ?? 0) == 0 && $index >= 5) style="display:none;" @endif>
                             <div class="card" style="position:relative;overflow:hidden;"
-                                 data-application-date="{{ $application->created_at->format('F j, Y') }}">
+                                 data-application-date="{{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}">
                                 <div class="card-stamp">
                                     @if($application->applicationBy->stamp_image)
                                         <img class="profile-pic stamp-image" src="{{ asset('storage/' . $application->applicationBy->stamp_image) }}" alt="Stamp" />
@@ -260,7 +260,7 @@
                                         <div class="col-sm-6 col-12"><span><b>Tin #:</b> <span class="text-muted">{{ $application->applicationBy->tin_number }}</span></span></div>
                                         <div class="col-sm-6 col-12"><span><b>Phone:</b> <span class="text-muted">{{ $application->applicationBy->phone_number }}</span></span></div>
                                         <div class="col-sm-6 col-12"><span><b>Location:</b> <span class="text-muted">{{ $application->applicationBy->location }}</span></span></div>
-                                        <div class="col-sm-6 col-12"><span><b>Application Date:</b> <span class="text-muted">{{ $application->created_at->format('F j, Y') }}</span></span></div>
+                                        <div class="col-sm-6 col-12"><span><b>Application Date:</b> <span class="text-muted">{{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}</span></span></div>
                                     </div>
                                     <div style="padding:12px 16px;background:rgba(13,148,136,0.06);border:1px solid rgba(13,148,136,0.18);border-radius:10px;display:flex;align-items:center;gap:12px;">
                                         <i class="bx bxs-file-pdf" style="font-size:1.8rem;color:#ef4444;flex-shrink:0;"></i>
@@ -300,7 +300,7 @@
                                  data-application-prices='@json($application->prices)'
                                  data-notes="{{ $application->notes ?? '' }}"
                                  data-expiry-date="{{ $application->expiry_date ? \Carbon\Carbon::parse($application->expiry_date)->format('F j, Y') : '' }}"
-                                 data-application-date="{{ $application->created_at->format('F j, Y') }}"
+                                 data-application-date="{{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}"
                                  data-stamp-image-url="{{ $application->applicationBy->stamp_image ? asset('storage/' . ($application->applicationBy->stamp_image)) : asset('assets/images/stamp.png') }}"
                             >
                                 {{-- Stamp overlay --}}
@@ -354,7 +354,7 @@
                                             <span><b>Location:</b> <span class="text-muted">{{ $application->applicationBy->location }}</span></span>
                                         </div>
                                         <div class="col-sm-6 col-12">
-                                            <span><b>Application Date:</b> <span class="text-muted">{{ $application->created_at->format('F j, Y') }}</span></span>
+                                            <span><b>Application Date:</b> <span class="text-muted">{{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('F j, Y h:i A') }}</span></span>
                                         </div>
                                     </div>
                                 </div>

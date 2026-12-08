@@ -314,7 +314,7 @@
                                             <tr>
                                                 <td>{{ $application->applicationBy->name }}</td>
                                                 <td>{{ ucfirst($application->applicationBy->role) }}</td>
-                                                <td>{{ $application->created_at->format('d M Y, h:i A') }}</td>
+                                                <td>{{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('d M Y, h:i A') }}</td>
                                                 
                                                 <td>
                                                     @if($application->getMedia('voice_notes')->count() > 0)

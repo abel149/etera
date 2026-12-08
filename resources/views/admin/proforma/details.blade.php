@@ -368,7 +368,7 @@
                                             <tr class="application-row" data-index="{{ $index }}" @if($proforma->isEteraCheretaMode() && $index >= 5) style="display:none;" @endif>
                                                 <td>{{ $application->applicationBy?->name ?? 'N/A' }}</td>
                                                 <td>{{ ucfirst($application->applicationBy?->role ?? 'unknown') }}</td>
-                                                <td>{{ $application->created_at->format('d M Y, h:i A') }}</td>
+                                                <td>{{ $application->created_at->setTimezone('Africa/Addis_Ababa')->format('d M Y, h:i A') }}</td>
                                                 
                                                 <td>
                                                     @if($application->getMedia('voice_notes')->count() > 0)
