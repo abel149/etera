@@ -272,6 +272,10 @@
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
         body: JSON.stringify(body),
     });
+    if (!r.ok) {
+        const text = await r.text();
+        throw new Error('Server returned ' + r.status + ': ' + (text.substring(0, 100)));
+    }
     return r.json();
 }
 
@@ -331,10 +335,22 @@ if (btnGenerate) {
 
             genStatus.classList.add('d-none');
             if (data.success) {
-                genSuccess.classList.remove('d-none');
                 document.getElementById('encPin').value        = '';
                 document.getElementById('encPinConfirm').value = '';
-                showRecoveryCodeModal(recoveryCode);
+                // Show recovery code with fallback — even if the modal fails,
+                // the code is embedded in the success alert so the user always sees it.
+                genSuccess.innerHTML =
+                    '<i class="bx bx-check-circle me-2"></i>' +
+                    '<strong>Encryption is now active!</strong> ' +
+                    'Future price submissions will be encrypted. Enter your PIN when viewing a received proforma.' +
+                    '<div style="margin-top:12px;padding:12px 16px;background:#fefce8;border:2px solid #f59e0b;border-radius:8px;">' +
+                        '<strong style="display:block;margin-bottom:6px;"><i class="bx bx-key" style="color:#f59e0b;"></i> Your Recovery Code (save it now — shown only once):</strong>' +
+                        '<code style="font-size:1rem;letter-spacing:0.05em;word-break:break-all;">' + recoveryCode + '</code>' +
+                        '<button onclick="navigator.clipboard.writeText(\'' + recoveryCode + '\').then(()=>this.textContent=\'Copied!\')" ' +
+                            'style="margin-left:12px;padding:4px 14px;background:#f59e0b;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.85rem;">Copy</button>' +
+                    '</div>';
+                genSuccess.classList.remove('d-none');
+                try { showRecoveryCodeModal(recoveryCode); } catch(e) { /* inline fallback above is enough */ }
             } else {
                 throw new Error(data.message || 'Server error.');
             }
