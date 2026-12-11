@@ -24,9 +24,11 @@ class TempController extends Controller
             $uploadedPaths = [];
 
             foreach ($flattenedFiles as $fieldName => $file) {
-                if ($file instanceof UploadedFile && $file->isValid()) {
+                if ($file instanceof UploadedFile && $file->isValid()
+                    && $this->isAllowedImage($file)) {
                     // Save temporarily first
                     $path = $file->store('uploads/temp', 'public');
+                    session()->push('temp_uploads', $path);
                     $uploadedPaths[] = [
                         'field' => $fieldName,
                         'original_name' => $file->getClientOriginalName(),
@@ -41,7 +43,7 @@ class TempController extends Controller
                         'mime' => $file->getClientMimeType(),
                     ]);
                 } else {
-                    Log::warning('UploadPartImage: invalid file received', [
+                    Log::warning('UploadPartImage: invalid or disallowed file received', [
                         'user_id' => auth()->id(),
                         'field' => $fieldName,
                         'upload_error' => $file instanceof UploadedFile ? $file->getError() : 'not an UploadedFile',
@@ -70,6 +72,21 @@ class TempController extends Controller
             Log::error('UploadPartImage: failed', ['error' => $e->getMessage()]);
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Only allow real image uploads into the web-served public disk.
+     * Blocks .php/.html/.svg (RCE / stored XSS) and oversized files.
+     */
+    private function isAllowedImage(UploadedFile $file): bool
+    {
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tiff', 'heic', 'heif'];
+        $maxSize = 10 * 1024 * 1024; // 10 MB — matches frontend FilePond maxFileSize
+
+        return str_starts_with((string) $file->getMimeType(), 'image/')
+            && !str_contains((string) $file->getMimeType(), 'svg')
+            && in_array(strtolower($file->getClientOriginalExtension()), $allowedExtensions, true)
+            && $file->getSize() <= $maxSize;
     }
 
     private function flattenFilesArray(array $files, string $prefix = '')
@@ -121,6 +138,16 @@ class TempController extends Controller
         try {
             $path = trim($request->getContent(), '"');
             Log::info('DeletePartImage: attempting', ['path' => $path]);
+
+            // Only allow deleting temp files this session uploaded —
+            // blocks arbitrary file deletion on the public disk.
+            $allowed = session('temp_uploads', []);
+            if (!str_starts_with($path, 'uploads/temp/')
+                || str_contains($path, '..')
+                || !in_array($path, $allowed, true)) {
+                Log::warning('DeletePartImage: rejected', ['path' => $path]);
+                return response()->json(['success' => false, 'message' => 'File not found'], 404);
+            }
 
             if (Storage::disk('public')->exists($path)) {
                 Storage::disk('public')->delete($path);

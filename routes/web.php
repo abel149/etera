@@ -123,8 +123,10 @@ Route::post('/reviews/store', [UserReviewController::class, 'store'])
 // function defined here silently stops existing ("Call to undefined
 // function ..."). See app/helpers.php for details.
 
-Route::post('/upload-part-image', [TempController::class, 'uploadPartImage'])->name('upload.part.image');
-Route::delete('/delete-part-image', [TempController::class, 'revert'])->name('upload.part.image.revert');
+Route::post('/upload-part-image', [TempController::class, 'uploadPartImage'])
+    ->middleware('throttle:60,1')->name('upload.part.image');
+Route::delete('/delete-part-image', [TempController::class, 'revert'])
+    ->middleware('throttle:30,1')->name('upload.part.image.revert');
 Route::post('/client-upload-log', [TempController::class, 'clientUploadLog'])
     ->middleware(['auth', 'throttle:30,1'])
     ->name('client.upload.log');
