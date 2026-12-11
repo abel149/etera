@@ -10,6 +10,14 @@ use App\Models\EmailSetting;
 
 class AdminSettingsController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            abort_unless(auth()->user()?->role === 'superadmin' || auth()->user()?->is_superadmin, 403);
+            return $next($request);
+        });
+    }
+
     /**
      * Show settings page with cost and commission data
      */

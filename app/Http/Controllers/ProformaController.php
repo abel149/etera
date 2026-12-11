@@ -41,6 +41,10 @@ class ProformaController extends Controller
    
        public function paymentCollected($id)
     {
+        if (!in_array(auth()->user()?->role, ['operator', 'admin', 'superadmin'])) {
+            abort(403);
+        }
+
         $proforma = Proforma::findOrFail($id);
 
 

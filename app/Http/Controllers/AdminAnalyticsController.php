@@ -15,7 +15,7 @@ class AdminAnalyticsController extends Controller
     // ---------------------------
 public function index()
 {
-    abort_unless(in_array(auth()->user()->role, ['admin', 'superadmin', 'accountant']), 403);
+    abort_unless(auth()->user()->role === 'accountant' || auth()->user()->is_superadmin, 403);
 
     $currentUser = auth()->user();
 
@@ -70,7 +70,7 @@ public function index()
     // ---------------------------
     public function markPaid($userId)
     {
-        abort_unless(in_array(auth()->user()->role, ['admin', 'superadmin', 'accountant']), 403);
+        abort_unless(auth()->user()->role === 'accountant' || auth()->user()->is_superadmin, 403);
 
         $unpaid = PaidUser::where('user_id', $userId)
             ->where('is_paid', false)
@@ -89,7 +89,7 @@ public function index()
 
 public function receivePayment($userId)
 {
-    abort_unless(in_array(auth()->user()->role, ['admin', 'superadmin', 'accountant']), 403);
+    abort_unless(auth()->user()->role === 'accountant' || auth()->user()->is_superadmin, 403);
 
     // The user's own invoices plus those of their claim officers (none for non-insurance users)
     $posterIds = User::where('parent_insurance_id', $userId)
