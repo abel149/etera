@@ -10,12 +10,9 @@ use App\Models\EmailSetting;
 
 class AdminSettingsController extends Controller
 {
-    public function __construct()
+    private function authorizeSuperadmin(): void
     {
-        $this->middleware(function ($request, $next) {
-            abort_unless(auth()->user()?->role === 'superadmin' || auth()->user()?->is_superadmin, 403);
-            return $next($request);
-        });
+        abort_unless(auth()->user()?->role === 'superadmin' || auth()->user()?->is_superadmin, 403);
     }
 
     /**
@@ -23,6 +20,7 @@ class AdminSettingsController extends Controller
      */
     public function index()
     {
+        $this->authorizeSuperadmin();
         $costs = Cost::orderBy('created_at', 'desc')->get();
         $currentCost = $costs->first();
         $commission = Commission::first();
@@ -36,6 +34,7 @@ class AdminSettingsController extends Controller
      */
     public function toggleEmail(Request $request)
     {
+        $this->authorizeSuperadmin();
         $request->validate(['key' => 'required|string|exists:email_settings,key']);
 
         $setting = EmailSetting::where('key', $request->key)->firstOrFail();
@@ -54,6 +53,7 @@ class AdminSettingsController extends Controller
      */
     public function storeCost(Request $request)
     {
+        $this->authorizeSuperadmin();
         $request->validate([
             '1_proforma_cost' => 'required|numeric|min:0',
             '2_proforma_cost' => 'required|numeric|min:0',
@@ -73,6 +73,7 @@ class AdminSettingsController extends Controller
      */
     public function destroyCost(Cost $cost)
     {
+        $this->authorizeSuperadmin();
         $cost->delete();
         return redirect()->back()->with('success', 'Cost deleted successfully.');
     }
@@ -82,6 +83,7 @@ class AdminSettingsController extends Controller
      */
     public function storeCommission(Request $request)
     {
+        $this->authorizeSuperadmin();
         $request->validate([
             'shopPay' => 'required|numeric|min:0',
             'garagePay' => 'required|numeric|min:0',
