@@ -184,14 +184,30 @@ class User extends Authenticatable
     {
         if (!$this->isInsuranceOrAgent()) return collect();
         $ids = Partner::where('insurance_id', $this->insuranceId())->pluck('partner_id');
-        return User::whereIn('id', $ids)->where('role', self::ROLE_SHOP)->orderBy('name')->get();
+        return User::whereIn('id', $ids)->where('role', self::ROLE_SHOP)
+            ->where($this->testScope())->orderBy('name')->get();
     }
 
     public function garagePartners()
     {
         if (!$this->isInsuranceOrAgent()) return collect();
         $ids = Partner::where('insurance_id', $this->insuranceId())->pluck('partner_id');
-        return User::whereIn('id', $ids)->where('role', self::ROLE_GARAGE)->orderBy('name')->get();
+        return User::whereIn('id', $ids)->where('role', self::ROLE_GARAGE)
+            ->where($this->testScope())->orderBy('name')->get();
+    }
+
+    /**
+     * Query scope closure matching the codebase's is_test convention:
+     * test users → only is_test=true; real users → is_test=false OR NULL.
+     * Insurance agents inherit from their parent insurance.
+     */
+    private function testScope(): \Closure
+    {
+        $isTest = $this->isInsuranceAgent()
+            ? (bool) ($this->parentInsurance?->is_test ?? $this->is_test)
+            : (bool) ($this->is_test ?? false);
+
+        return fn($q) => $isTest ? $q->where('is_test', true) : $q->where('is_test', false)->orWhereNull('is_test');
     }
 
     // =====================

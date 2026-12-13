@@ -3151,12 +3151,14 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
 
             // For insurance_shop_garage type, show every dual-capable provider
             // (shop_garage=1 — includes garage-role dual providers).
+            $userIsTest = auth()->user()->is_test ?? false;
+            $testScope  = fn($q) => $userIsTest ? $q->where('is_test', true) : $q->where('is_test', false)->orWhereNull('is_test');
             if ($proforma->proforma_type === 'insurance_shop_garage') {
-                $all_shops = \App\Models\User::where('shop_garage', 1)->orderBy('name')->get();
+                $all_shops = \App\Models\User::where('shop_garage', 1)->where($testScope)->orderBy('name')->get();
             } else {
-                $all_shops = \App\Models\User::where('role', 'shop')->orderBy('name')->get();
+                $all_shops = \App\Models\User::where('role', 'shop')->where($testScope)->orderBy('name')->get();
             }
-            $all_garages         = \App\Models\User::where('role', 'garage')->orderBy('name')->get();
+            $all_garages         = \App\Models\User::where('role', 'garage')->where($testScope)->orderBy('name')->get();
 
             return view('insurance.manage-inboxes', compact(
                 'proforma', 'shopInboxes', 'garageInboxes',
@@ -3431,25 +3433,27 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
         });
         // Create file
         Route::get('partners', function () {
-            $ownerId = auth()->user()->insuranceId();
+            $ownerId    = auth()->user()->insuranceId();
+            $userIsTest = (bool) (auth()->user()->is_test ?? false);
 
             $partners = \App\Models\Partner::with(['partner', 'addedBy:id,name,role'])
                 ->where('insurance_id', $ownerId)
                 ->get()
-                ->filter(fn($p) => $p->partner && !$p->partner->is_test)
+                ->filter(fn($p) => $p->partner && (bool) $p->partner->is_test === $userIsTest)
                 ->sortBy(fn($p) => strtolower($p->partner->name ?? ''))
                 ->values();
 
             $partnerIds = $partners->pluck('partner_id');
             $listCols   = ['id', 'name', 'store_id'];
 
+            $testScope = fn($q) => $userIsTest ? $q->where('is_test', true) : $q->where('is_test', false)->orWhereNull('is_test');
             $availableShopPartners = \App\Models\User::where('role', 'shop')
-                ->where('approved', true)->where('is_test', 0)
+                ->where('approved', true)->where($testScope)
                 ->whereNotIn('id', $partnerIds)
                 ->orderBy('name')->get($listCols);
 
             $availableGaragePartners = \App\Models\User::where('role', 'garage')
-                ->where('approved', true)->where('is_test', 0)
+                ->where('approved', true)->where($testScope)
                 ->whereNotIn('id', $partnerIds)
                 ->orderBy('name')->get($listCols);
 
@@ -3568,12 +3572,15 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
                 ->get();
             $parts = \App\Models\CarPart::select(['id', 'name'])->orderBy('name')->get();
             $listCols = ['id', 'name', 'store_id', 'shop_garage'];
+            $testScope = fn($q) => $userIsTest ? $q->where('is_test', true) : $q->where('is_test', false)->orWhereNull('is_test');
             $all_shops   = \App\Models\User::where('role', 'shop')->where('approved', true)
+                ->where($testScope)
                 ->select($listCols)
                 ->with(['brands:id,name'])
                 ->orderBy('name')
                 ->get();
             $all_garages = \App\Models\User::where('role', 'garage')->where('approved', true)
+                ->where($testScope)
                 ->select($listCols)
                 ->orderBy('name')
                 ->get();
@@ -3834,6 +3841,28 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
             $garageGroup3 = array_values(array_diff($garageGroup3, $garageGroup2));
             $garageGroup4 = array_values(array_diff($garageGroup4, $garageGroup3, $garageGroup2));
             $garageGroup5 = array_values(array_diff($garageGroup5, $garageGroup4, $garageGroup3, $garageGroup2));
+
+            // Restrict recipients to accounts matching the poster's test flag —
+            // a crafted request can't mix test and real accounts.
+            $posterIsTest = (bool) (auth()->user()->is_test ?? false);
+            $testScope    = fn($q) => $posterIsTest ? $q->where('is_test', true) : $q->where('is_test', false)->orWhereNull('is_test');
+            $eligibleIds  = \App\Models\User::where($testScope)
+                ->whereIn('id', array_merge(
+                    $shopGroup1, $shopGroup2, $shopGroup3, $shopGroup4, $shopGroup5,
+                    $garageGroup1, $garageGroup2, $garageGroup3, $garageGroup4, $garageGroup5
+                ))->pluck('id')->flip();
+
+            $onlyEligible = fn(array $ids) => array_values(array_filter($ids, fn($uid) => $eligibleIds->has((int) $uid)));
+            $shopGroup1   = $onlyEligible($shopGroup1);
+            $shopGroup2   = $onlyEligible($shopGroup2);
+            $shopGroup3   = $onlyEligible($shopGroup3);
+            $shopGroup4   = $onlyEligible($shopGroup4);
+            $shopGroup5   = $onlyEligible($shopGroup5);
+            $garageGroup1 = $onlyEligible($garageGroup1);
+            $garageGroup2 = $onlyEligible($garageGroup2);
+            $garageGroup3 = $onlyEligible($garageGroup3);
+            $garageGroup4 = $onlyEligible($garageGroup4);
+            $garageGroup5 = $onlyEligible($garageGroup5);
 
             // Batch-load dealer IDs for insurance_shop_garage (avoids N+1 per group)
             $dealerShopIds = [];
