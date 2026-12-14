@@ -1578,6 +1578,10 @@ function openPrintPage(card) {
                 .invoice-container { position: relative; }
                 .text-primary { color: #1976d2 !important; }
                 .border-top { border-top: 2px solid #1976d2 !important; }
+                /* Print: force table to fit paper width — no clipping regardless of paper size or scale */
+                .table-responsive { overflow: visible !important; }
+                table { width: 100% !important; table-layout: fixed; }
+                .table th, .table td { word-wrap: break-word; overflow-wrap: break-word; white-space: normal !important; }
             </style>
         </head>
         <body>
@@ -1831,6 +1835,10 @@ function openPrintPages(card) {
                 .invoice-container { position: relative; }
                 .text-primary { color: #1976d2 !important; }
                 .border-top { border-top: 2px solid #1976d2 !important; }
+                /* Print: force table to fit paper width — no clipping regardless of paper size or scale */
+                .table-responsive { overflow: visible !important; }
+                table { width: 100% !important; table-layout: fixed; }
+                .table th, .table td { word-wrap: break-word; overflow-wrap: break-word; white-space: normal !important; }
             </style>
         </head>
         <body>
