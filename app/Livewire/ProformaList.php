@@ -90,6 +90,9 @@ class ProformaList extends Component
                   ->orWhere('proforma_type', 'like', '%'.$this->search.'%')
                   ->orWhereHas('poster', function($pq) {
                       $pq->where('name', 'like', '%'.$this->search.'%');
+                  })
+                  ->orWhereHas('poster.parentInsurance', function($pq) {
+                      $pq->where('name', 'like', '%'.$this->search.'%');
                   });
                 if (array_key_exists($searchLower, $typeKeywords)) {
                     $mapped = $typeKeywords[$searchLower];
