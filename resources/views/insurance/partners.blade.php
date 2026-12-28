@@ -3,7 +3,7 @@
 
 @php $sortedPartners = $partners; @endphp
 
-<h3 class="mb-3">Partners List</h3>
+<h3 class="mb-3">Shops &amp; Garages</h3>
 @if($errors->any())
     <div class="alert alert-danger py-2">{{ $errors->first() }}</div>
 @endif
@@ -16,16 +16,16 @@
                 {{-- Toolbar --}}
                 <div class="d-flex flex-wrap align-items-center gap-3 mb-4 me-4">
                     <div class="position-relative flex-shrink-0" style="width:280px; max-width:100%;">
-                        <input type="text" id="partnerSearch" class="form-control ps-5 radius-30" placeholder="Search partners...">
+                        <input type="text" id="partnerSearch" class="form-control ps-5 radius-30" placeholder="Search shops & garages...">
                         <span class="position-absolute top-50 translate-middle-y ps-3" style="left:0; pointer-events:none;">
                             <i class="bx bx-search text-secondary"></i>
                         </span>
                     </div>
                     <button type="button" class="btn btn-primary radius-30 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#addShopModal">
-                        <i class="bx bx-store me-1"></i> Add Shop Partner
+                        <i class="bx bx-store me-1"></i> Add Shop
                     </button>
                     <button type="button" class="btn btn-primary radius-30 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#addGarageModal">
-                        <i class="bx bx-wrench me-1"></i> Add Garage Partner
+                        <i class="bx bx-wrench me-1"></i> Add Garage
                     </button>
                 </div>
 
@@ -74,7 +74,7 @@
                                 </td>
                                 <td>
                                     <form action="{{ route('partners.destroy', $partner->id) }}" method="POST"
-                                          onsubmit="return confirm('Remove {{ addslashes($partner->partner->name) }} from your partners?')">
+                                          onsubmit="return confirm('Remove {{ addslashes($partner->partner->name) }} from your list?')">
                                         @method('DELETE')
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline-danger radius-10">
@@ -87,7 +87,7 @@
                             <tr id="emptyRow">
                                 <td colspan="8" class="text-center text-secondary py-4">
                                     <i class="bx bx-group fs-4 d-block mb-1 text-secondary opacity-50"></i>
-                                    No partners added yet.
+                                    No shops or garages added yet.
                                 </td>
                             </tr>
                             @endforelse
@@ -97,7 +97,7 @@
 
                 <div id="noSearchResults" class="text-center text-secondary py-4" style="display:none;">
                     <i class="bx bx-search-alt fs-4 d-block mb-1 opacity-50"></i>
-                    No partners match your search.
+                    No shops or garages match your search.
                 </div>
 
             </div>
@@ -110,7 +110,7 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bx bx-store me-2 text-primary"></i>Add Shop Partners</h5>
+                <h5 class="modal-title"><i class="bx bx-store me-2 text-primary"></i>Add Shop</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="{{ route('partners.add') }}" method="POST">
@@ -119,7 +119,7 @@
                     @if($availableShopPartners->isEmpty())
                         <div class="text-center text-secondary py-3">
                             <i class="bx bx-check-circle fs-3 d-block mb-2 text-success opacity-75"></i>
-                            All available shop partners have already been added.
+                            All available shops have already been added.
                         </div>
                     @else
                         <div class="mb-3">
@@ -157,7 +157,7 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bx bx-wrench me-2 text-success"></i>Add Garage Partners</h5>
+                <h5 class="modal-title"><i class="bx bx-wrench me-2 text-success"></i>Add Garage</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="{{ route('partners.add') }}" method="POST">
@@ -166,7 +166,7 @@
                     @if($availableGaragePartners->isEmpty())
                         <div class="text-center text-secondary py-3">
                             <i class="bx bx-check-circle fs-3 d-block mb-2 text-success opacity-75"></i>
-                            All available garage partners have already been added.
+                            All available garages have already been added.
                         </div>
                     @else
                         <div class="mb-3">

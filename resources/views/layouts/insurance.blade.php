@@ -150,7 +150,9 @@
 					<a href="/insurance/partners">
 						<div class="parent-icon"><i class="bx bx-user"></i>
 						</div>
-						<div class="menu-title">Partners</div>
+						<div class="menu-title">Create short list<br>
+							<small style="font-size:.72rem; font-weight:400; opacity:.65;">shops &amp; garages</small>
+						</div>
 					</a>
 				</li>
 
