@@ -1440,6 +1440,37 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+// Shared layout for the shop and garage invoice windows: same desktop layout on every screen, compact table on paper
+const INVOICE_PRINT_CSS = `
+    .inv-table th, .inv-table td { padding: 8px !important; font-size: 13px; }
+    .inv-table .num { white-space: nowrap; }
+    .inv-table .name { width: 28%; overflow-wrap: anywhere; }
+    @media screen {
+        body { min-width: 880px; }
+        .invoice-container { margin: 15px auto; padding: 50px; border: 1px solid #ccc; border-radius: 6px; }
+        .invoice-container .row > [class*="col-sm-"] { width: 50%; }
+        .invoice-container .text-sm-start { text-align: left !important; }
+        .invoice-container .text-sm-end { text-align: right !important; }
+    }
+    @media print {
+        @page { margin: 10mm; }
+        body { background: #fff; font-size: 11px; line-height: 1.35; }
+        .invoice-container { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
+        .invoice-container hr { margin: 6px 0; }
+        .invoice-container p { margin-bottom: 1px !important; line-height: 1.45; }
+        .invoice-container address { margin-bottom: 0; }
+        .invoice-container .inv-gap, .invoice-container footer { display: none; }
+        .table-responsive { overflow: visible; margin-top: 10px !important; }
+        .inv-table { width: 100%; margin-bottom: 8px; }
+        .inv-table th, .inv-table td { padding: 4px 6px !important; font-size: 11px; line-height: 1.3; }
+        .inv-table thead { display: table-header-group; }
+        .inv-table tfoot { display: table-row-group; break-inside: avoid; }
+        .inv-table tr { break-inside: avoid; }
+        .license-page { padding-top: 0 !important; }
+        .license-page img { margin: 0 auto; }
+    }
+`;
+
 function openPrintPage(card) {
     if (card.querySelector('.enc-unit-price, .encrypted-price')) {
         alert('Decrypt this application before selecting it so all parts and service prices are included.');
@@ -1542,7 +1573,7 @@ function openPrintPage(card) {
         <head>
             <meta charset="utf-8" />
             <meta http-equiv="X-UA-Compatible" content="IE=edge">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="viewport" content="width=900">
             <title>etera - Spare Parts Invoice</title>
             <link rel='stylesheet' href='https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700' type='text/css'>
             <link rel="stylesheet" href="{{ asset('assets/invoice/vendor/bootstrap/css/bootstrap.min.css') }}"/>
@@ -1578,10 +1609,7 @@ function openPrintPage(card) {
                 .invoice-container { position: relative; }
                 .text-primary { color: #1976d2 !important; }
                 .border-top { border-top: 2px solid #1976d2 !important; }
-                /* Print: force table to fit paper width — no clipping regardless of paper size or scale */
-                .table-responsive { overflow: visible !important; }
-                table { width: 100% !important; table-layout: fixed; }
-                .table th, .table td { word-wrap: break-word; overflow-wrap: break-word; white-space: normal !important; }
+                ${INVOICE_PRINT_CSS}
             </style>
         </head>
         <body>
@@ -1619,7 +1647,7 @@ function openPrintPage(card) {
                             <p class="mb-1"><strong>Customer:</strong> ${customerName}</p>
                             <p class="mb-1"><strong>Customer Phone:</strong> ${customerPhone}</p>
                             <p class="mb-1"><strong>Car:</strong> ${year} ${brand} [${plate}]</p>
-                            <br><br>
+                            <div class="inv-gap"><br><br></div>
                             <strong>Author:</strong>
                             <address>
                                 etera<br />
@@ -1631,7 +1659,7 @@ function openPrintPage(card) {
                     
 
                     <div class="table-responsive mt-4">
-                        <table class="table border">
+                        <table class="table border inv-table">
                             <thead>
                                 <tr>
                                     <th>No</th>
@@ -1648,38 +1676,38 @@ function openPrintPage(card) {
                                 ${partsData.map(part => `
                                     <tr>
                                         <td>${part.no}</td>
-                                        <td>${part.partNumber}</td>
+                                        <td class="name">${part.partNumber}</td>
                                         <td>${part.grade}</td>
                                         <td>${part.country}</td>
                                         <td>${part.quantity}</td>
-                                        <td>${part.unitPrice}</td>
-                                        <td>${part.total}</td>
-                                        ${hasRanks ? `<td style="text-align:center;font-weight:700;">${part.rank}</td>` : ''}
+                                        <td class="num">${part.unitPrice}</td>
+                                        <td class="num">${part.total}</td>
+                                        ${hasRanks ? `<td class="num" style="text-align:center;font-weight:700;">${part.rank}</td>` : ''}
                                     </tr>
                                 `).join('')}
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <td colspan="${footSpan}" class="text-end"><strong>SUBTOTAL (Net):</strong></td>
-                                    <td class="text-end">${formatETB(netTotal)}</td>
+                                    <td class="text-end num">${formatETB(netTotal)}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="${footSpan}" class="text-end"><strong>VAT (15%):</strong></td>
-                                    <td class="text-end">${formatETB(vatAmount)}</td>
+                                    <td class="text-end num">${formatETB(vatAmount)}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="${footSpan}" class="text-end"><strong>PARTS GRAND TOTAL (VAT Included):</strong></td>
-                                    <td class="text-end">${formatETB(grandTotal)}</td>
+                                    <td class="text-end num">${formatETB(grandTotal)}</td>
                                 </tr>
                                 ${isDualService ? `
                                 <tr>
                                     <td colspan="${footSpan}" class="text-end"><strong>GARAGE REPAIR SERVICE (VAT Included)${dualGarageRank ? ' — Rank ' + dualGarageRank : ''}:</strong></td>
-                                    <td class="text-end">${formatETB(garageGrand)}</td>
+                                    <td class="text-end num">${formatETB(garageGrand)}</td>
                                 </tr>
                                 ` : ''}
                                 <tr style="background-color: #e3f2fd; font-weight: bold; border-top: 2px solid #1976d2;">
                                     <td colspan="${footSpan}" class="text-end"><strong>${isDualService ? 'COMBINED GRAND TOTAL (VAT Included)' : 'GRAND TOTAL (VAT Included)'}:</strong></td>
-                                    <td class="text-end text-primary" style="font-size: 1.1em;">${formatETB(combinedTotal)}</td>
+                                    <td class="text-end text-primary num" style="font-size: 1.1em;">${formatETB(combinedTotal)}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -1751,9 +1779,9 @@ function openPrintPages(card) {
     const reqPartsHtml = reqParts.length ? `
                     <h6 class="mt-4 mb-2"><strong>Parts Requested</strong></h6>
                     <div class="table-responsive">
-                        <table class="table border">
+                        <table class="table border inv-table">
                             <thead><tr><th>No</th><th>Part Name &amp; Number</th><th>Component</th><th>Service</th><th>Qty</th></tr></thead>
-                            <tbody>${reqParts.map((p, i) => `<tr><td>${i + 1}</td><td>${escHtml(p.number)}</td><td>${escHtml(p.component || '—')}</td><td>${escHtml(p.service || '—')}</td><td>${escHtml(p.qty)}</td></tr>`).join('')}</tbody>
+                            <tbody>${reqParts.map((p, i) => `<tr><td>${i + 1}</td><td class="name">${escHtml(p.number)}</td><td>${escHtml(p.component || '—')}</td><td>${escHtml(p.service || '—')}</td><td>${escHtml(p.qty)}</td></tr>`).join('')}</tbody>
                         </table>
                     </div>` : '';
     
@@ -1799,7 +1827,7 @@ function openPrintPages(card) {
         <head>
             <meta charset="utf-8" />
             <meta http-equiv="X-UA-Compatible" content="IE=edge">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="viewport" content="width=900">
             <title>etera - Garage Service Invoice</title>
             <link rel='stylesheet' href='https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700' type='text/css'>
             <link rel="stylesheet" href="{{ asset('assets/invoice/vendor/bootstrap/css/bootstrap.min.css') }}"/>
@@ -1835,10 +1863,7 @@ function openPrintPages(card) {
                 .invoice-container { position: relative; }
                 .text-primary { color: #1976d2 !important; }
                 .border-top { border-top: 2px solid #1976d2 !important; }
-                /* Print: force table to fit paper width — no clipping regardless of paper size or scale */
-                .table-responsive { overflow: visible !important; }
-                table { width: 100% !important; table-layout: fixed; }
-                .table th, .table td { word-wrap: break-word; overflow-wrap: break-word; white-space: normal !important; }
+                ${INVOICE_PRINT_CSS}
             </style>
         </head>
         <body>
@@ -1876,7 +1901,7 @@ function openPrintPages(card) {
                             <p class="mb-1"><strong>Customer:</strong> ${customerName}</p>
                             <p class="mb-1"><strong>Customer Phone:</strong> ${customerPhone}</p>
                             <p class="mb-1"><strong>Car:</strong> ${year} ${brand} [${plate}]</p>
-                            <br><br>
+                            <div class="inv-gap"><br><br></div>
                             <strong>Author:</strong>
                             <address>
                                 etera<br />
@@ -1888,7 +1913,7 @@ function openPrintPages(card) {
                     ${reqPartsHtml}
 
                     <div class="table-responsive mt-4">
-                        <table class="table border">
+                        <table class="table border inv-table">
                             <thead>
                                 <tr>
                                     <th>No</th>
@@ -1904,21 +1929,21 @@ function openPrintPages(card) {
                                     <td>Garage Repair Service</td>
                                     <td>Complete repair service</td>
                                     <td>Full Service</td>
-                                    <td>${formatETB(amount)}</td>
+                                    <td class="num">${formatETB(amount)}</td>
                                 </tr>
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <td colspan="4" class="text-end"><strong>SUBTOTAL (Net):</strong></td>
-                                    <td class="text-end">${formatETB(netTotal)}</td>
+                                    <td class="text-end num">${formatETB(netTotal)}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="4" class="text-end"><strong>VAT (15%):</strong></td>
-                                    <td class="text-end">${formatETB(vatAmount)}</td>
+                                    <td class="text-end num">${formatETB(vatAmount)}</td>
                                 </tr>
                                 <tr style="background-color: #e3f2fd; font-weight: bold; border-top: 2px solid #1976d2;">
                                     <td colspan="4" class="text-end"><strong>GRAND TOTAL (VAT Included):</strong></td>
-                                    <td class="text-end text-primary" style="font-size: 1.1em;">${formatETB(netTotal + vatAmount)}</td>
+                                    <td class="text-end text-primary num" style="font-size: 1.1em;">${formatETB(netTotal + vatAmount)}</td>
                                 </tr>
                             </tfoot>
                         </table>
