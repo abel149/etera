@@ -126,25 +126,25 @@
                                     <div class="row g-2 mb-3">
                                     {{-- Number of Shops (Standard / Shop Only) --}}
                                     <div class="col-12 col-lg-6" id="numberOfShopsWrapper">
-                                        <label for="number_of_proformas" id="numberOfShopsLabel" class="form-label">Number of Required Shops</label>
+                                        <label for="number_of_proformas" id="numberOfShopsLabel" class="form-label">Number of Required Proformas</label>
                                         <select name="number_of_proformas" id="number_of_proformas" class="form-select">
-                                            <option value="1" {{ old('number_of_proformas') == '1' ? 'selected' : '' }}>1 Shop</option>
-                                            <option value="2" {{ old('number_of_proformas') == '2' ? 'selected' : '' }}>2 Shops</option>
-                                            <option value="3" {{ old('number_of_proformas', '3') == '3' ? 'selected' : '' }}>3 Shops</option>
-                                            <option value="4" {{ old('number_of_proformas') == '4' ? 'selected' : '' }}>4 Shops</option>
-                                            <option value="5" {{ old('number_of_proformas') == '5' ? 'selected' : '' }}>5 Shops</option>
+                                            <option value="1" {{ old('number_of_proformas') == '1' ? 'selected' : '' }}>1 proforma</option>
+                                            <option value="2" {{ old('number_of_proformas') == '2' ? 'selected' : '' }}>2 proformas</option>
+                                            <option value="3" {{ old('number_of_proformas', '3') == '3' ? 'selected' : '' }}>3 proformas</option>
+                                            <option value="4" {{ old('number_of_proformas') == '4' ? 'selected' : '' }}>4 proformas</option>
+                                            <option value="5" {{ old('number_of_proformas') == '5' ? 'selected' : '' }}>5 proformas</option>
                                         </select>
                                     </div>
 
                                     {{-- Number of Garages (Garage Only) --}}
                                     <div class="col-12 col-lg-6" id="numberOfGaragesWrapper" style="display:none;">
-                                        <label for="number_of_garages" class="form-label">Number of Required Garages</label>
+                                        <label for="number_of_garages" class="form-label">Number of Required Proformas</label>
                                         <select name="number_of_garages" id="number_of_garages" class="form-select">
-                                            <option value="1" {{ old('number_of_garages') == '1' ? 'selected' : '' }}>1 Garage</option>
-                                            <option value="2" {{ old('number_of_garages') == '2' ? 'selected' : '' }}>2 Garages</option>
-                                            <option value="3" {{ old('number_of_garages', '3') == '3' ? 'selected' : '' }}>3 Garages</option>
-                                            <option value="4" {{ old('number_of_garages') == '4' ? 'selected' : '' }}>4 Garages</option>
-                                            <option value="5" {{ old('number_of_garages') == '5' ? 'selected' : '' }}>5 Garages</option>
+                                            <option value="1" {{ old('number_of_garages') == '1' ? 'selected' : '' }}>1 proforma</option>
+                                            <option value="2" {{ old('number_of_garages') == '2' ? 'selected' : '' }}>2 proformas</option>
+                                            <option value="3" {{ old('number_of_garages', '3') == '3' ? 'selected' : '' }}>3 proformas</option>
+                                            <option value="4" {{ old('number_of_garages') == '4' ? 'selected' : '' }}>4 proformas</option>
+                                            <option value="5" {{ old('number_of_garages') == '5' ? 'selected' : '' }}>5 proformas</option>
                                         </select>
                                     </div>
                                     </div>{{-- end count selectors row --}}
@@ -1048,15 +1048,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Dual service reuses the shop-side count + groups, but most dual
-        // providers are garages — relabel so the UI isn't misleading.
+        // providers are garages — the group headings relabel accordingly.
         const noun   = type === 'insurance_shop_garage' ? 'Garage' : 'Shop';
         const plural = noun + 's';
         const shopsCountLabel = document.getElementById('numberOfShopsLabel');
-        if (shopsCountLabel) shopsCountLabel.textContent = 'Number of Required ' + plural;
+        if (shopsCountLabel) shopsCountLabel.textContent = 'Number of Required Proformas';
         const shopsCountSelect = document.getElementById('number_of_proformas');
         if (shopsCountSelect) {
             [...shopsCountSelect.options].forEach(o => {
-                o.textContent = o.value + ' ' + (o.value === '1' ? noun : plural);
+                o.textContent = o.value + ' ' + (o.value === '1' ? 'proforma' : 'proformas');
             });
         }
         const shopGroupsHeading = document.querySelector('#shopGroupsWrapper h6');
