@@ -3170,106 +3170,111 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
         Route::post('proforma/{proforma}/manage-inboxes', function (Request $request, Proforma $proforma) {
             abort_if($proforma->poster_id !== auth()->id(), 403);
 
-            // Guard: only pending proformas can be edited
-            if ($proforma->status !== 'pending') {
-                return redirect()->back()->with('error', 'This proforma is no longer editable (status: ' . $proforma->status . ').');
-            }
+            // Dual files: every shop_garage=1 provider (any role) is managed on the shop side.
+            $isDualManage = $proforma->isShopGarageInsurance();
+            $userIdsFor   = [
+                'shop'   => ($isDualManage ? \App\Models\User::where('shop_garage', 1) : \App\Models\User::where('role', 'shop'))
+                    ->pluck('id')->map(fn($id) => (int) $id)->toArray(),
+                'garage' => \App\Models\User::where('role', 'garage')->pluck('id')->map(fn($id) => (int) $id)->toArray(),
+            ];
 
-            $appliedUserIds = $proforma->applications()->pluck('application_by')->map(fn($id) => (int)$id)->toArray();
-            // Dual files: every shop_garage=1 provider (any role) is managed on
-            // the shop side — lock checks and desired filters must include them.
-            $isDualManage   = $proforma->isShopGarageInsurance();
-            $allShopUserIds = $isDualManage
-                ? \App\Models\User::where('shop_garage', 1)->pluck('id')->toArray()
-                : \App\Models\User::where('role', 'shop')->pluck('id')->toArray();
-            $shopUserIds    = $allShopUserIds;
-            $garageUserIds  = \App\Models\User::where('role', 'garage')->pluck('id')->toArray();
-            $shopGroupsUsed   = 0;
-            $garageGroupsUsed = 0;
+            $result = DB::transaction(function () use ($request, $proforma, $userIdsFor) {
+                // Same row lock the apply flow takes, so a shop can't apply halfway through this edit
+                $proforma = Proforma::whereKey($proforma->id)->lockForUpdate()->firstOrFail();
 
-            // Dynamic shop group count (0 for garage-only proformas)
-            $shopSlotCount = $proforma->isGarageOnlyInsurance() ? 0
-                : max(0, min(5, (int)($proforma->required_number_of_shops ?? 3)));
-
-            for ($grp = 1; $grp <= $shopSlotCount; $grp++) {
-                // ── Lock check: groups with no current insurance inbox entries are locked ──
-                // (chereta cleared them after an application, or insurance never used them)
-                $currentIds = \App\Models\Inbox::where('proforma_id', $proforma->id)
-                    ->where('source', 'insurance')->where('inbox_group', $grp)
-                    ->whereIn('user_id', $allShopUserIds)
-                    ->pluck('user_id')->map(fn($id) => (int)$id)->toArray();
-
-                if (empty($currentIds)) {
-                    // Group is locked — skip entirely, do not touch
-                    continue;
+                if (!in_array($proforma->status, ['pending', 'published', 'opened'], true)) {
+                    return ['error' => 'This proforma is no longer editable (status: ' . $proforma->status . ').'];
                 }
 
-                // Group is unlocked (has current entries) — apply desired set
-                $desiredIds = collect(array_unique(array_filter($request->input("shop_group_{$grp}", []))))
-                    ->map(fn($v) => (int)$v)
-                    ->reject(fn($id) => in_array($id, $appliedUserIds) || !in_array($id, $shopUserIds))
-                    ->unique()->values()->toArray();
+                $appliedUserIds = $proforma->applications()->pluck('application_by')->map(fn($id) => (int) $id)->toArray();
+                $inboxes        = \App\Models\Inbox::where('proforma_id', $proforma->id)->get();
+                $slotCounts     = [
+                    'shop'   => $proforma->isGarageOnlyInsurance() ? 0 : max(0, min(5, (int) ($proforma->required_number_of_shops ?? 3))),
+                    'garage' => $proforma->isShopOnlyInsurance() ? 0 : max(0, min(5, (int) ($proforma->required_number_of_garages ?? 3))),
+                ];
 
-                // Remove entries no longer desired (including clearing the whole group = free slot for admin)
-                $toRemove = array_diff($currentIds, $desiredIds);
-                if (!empty($toRemove)) {
-                    \App\Models\Inbox::where('proforma_id', $proforma->id)
-                        ->where('source', 'insurance')->where('inbox_group', $grp)
-                        ->whereIn('user_id', $toRemove)->delete();
+                // Work out every change before writing anything
+                $changes = [];
+                foreach ($slotCounts as $side => $slotCount) {
+                    for ($grp = 1; $grp <= $slotCount; $grp++) {
+                        $current = $inboxes->where('source', 'insurance')->where('inbox_group', $grp)
+                            ->whereIn('user_id', $userIdsFor[$side])
+                            ->map(fn($i) => (int) $i->user_id)->values()->toArray();
 
-                    // If the group is partially filled and now has no pending inbox, broadcast the rest.
-                    (new ProformaGroupService())->checkAndTriggerPartials($proforma, $grp);
-                }
-                // Add newly desired entries (skip if already inboxed elsewhere on this proforma)
-                foreach (array_diff($desiredIds, $currentIds) as $userId) {
-                    if (!\App\Models\Inbox::where('proforma_id', $proforma->id)->where('user_id', $userId)->exists()) {
-                        \App\Models\Inbox::create(['proforma_id' => $proforma->id, 'user_id' => $userId, 'source' => 'insurance', 'inbox_group' => $grp]);
+                        // Empty group = already applied, public or admin slot — locked
+                        if (empty($current)) {
+                            continue;
+                        }
+
+                        $submitted = array_unique(array_map('intval', array_filter((array) $request->input("{$side}_group_{$grp}", []))));
+                        $desired   = array_diff(array_intersect($submitted, $userIdsFor[$side]), $appliedUserIds);
+                        $changes[] = [
+                            'side' => $side, 'group' => $grp, 'submitted' => $submitted,
+                            'keep' => array_intersect($current, $desired),
+                            'remove' => array_diff($current, $desired), 'add' => array_diff($desired, $current),
+                        ];
                     }
                 }
-                // Recalculate whether this group still has entries after changes
-                if (\App\Models\Inbox::where('proforma_id', $proforma->id)->where('source', 'insurance')->where('inbox_group', $grp)->whereIn('user_id', $shopUserIds)->exists()) {
-                    $shopGroupsUsed++;
-                }
-            }
 
-            // Dynamic garage group count (0 for shop-only proformas)
-            $garageSlotCount = $proforma->isShopOnlyInsurance() ? 0
-                : max(0, min(5, (int)($proforma->required_number_of_garages ?? 3)));
+                // One inbox per user per proforma: skip users who already hold another slot
+                $removed = array_merge([], ...array_column($changes, 'remove'));
+                $taken   = array_diff($inboxes->pluck('user_id')->map(fn($id) => (int) $id)->toArray(), $removed);
+                foreach ($changes as &$change) {
+                    $change['add'] = array_diff($change['add'], $taken);
+                    $taken = array_merge($taken, $change['add']);
 
-            for ($grp = 1; $grp <= $garageSlotCount; $grp++) {
-                // ── Lock check: groups with no current insurance inbox entries are locked ──
-                $currentIds = \App\Models\Inbox::where('proforma_id', $proforma->id)
-                    ->where('source', 'insurance')->where('inbox_group', $grp)
-                    ->whereIn('user_id', $garageUserIds)
-                    ->pluck('user_id')->map(fn($id) => (int)$id)->toArray();
-
-                if (empty($currentIds)) {
-                    continue;
-                }
-
-                $desiredIds = collect(array_unique(array_filter($request->input("garage_group_{$grp}", []))))
-                    ->map(fn($v) => (int)$v)
-                    ->reject(fn($id) => in_array($id, $appliedUserIds) || !in_array($id, $garageUserIds))
-                    ->unique()->values()->toArray();
-
-                $toRemove = array_diff($currentIds, $desiredIds);
-                if (!empty($toRemove)) {
-                    \App\Models\Inbox::where('proforma_id', $proforma->id)
-                        ->where('source', 'insurance')->where('inbox_group', $grp)
-                        ->whereIn('user_id', $toRemove)->delete();
-                }
-                foreach (array_diff($desiredIds, $currentIds) as $userId) {
-                    if (!\App\Models\Inbox::where('proforma_id', $proforma->id)->where('user_id', $userId)->exists()) {
-                        \App\Models\Inbox::create(['proforma_id' => $proforma->id, 'user_id' => $userId, 'source' => 'insurance', 'inbox_group' => $grp]);
+                    // Only a deliberately cleared group may become a public slot
+                    if ($change['submitted'] && !$change['keep'] && !$change['add']) {
+                        return ['error' => ucfirst($change['side']) . " group {$change['group']} was not changed: the selected users have already applied or are in another slot. Please review and save again."];
                     }
                 }
-                if (\App\Models\Inbox::where('proforma_id', $proforma->id)->where('source', 'insurance')->where('inbox_group', $grp)->whereIn('user_id', $garageUserIds)->exists()) {
-                    $garageGroupsUsed++;
+                unset($change);
+
+                $changes = array_filter($changes, fn($c) => $c['remove'] || $c['add']);
+                if (!$changes) {
+                    return ['changes' => []];
                 }
+
+                foreach ($changes as $change) {
+                    \App\Models\Inbox::where('proforma_id', $proforma->id)
+                        ->where('source', 'insurance')->where('inbox_group', $change['group'])
+                        ->whereIn('user_id', $change['remove'])->delete();
+                }
+                foreach ($changes as $change) {
+                    foreach ($change['add'] as $userId) {
+                        // A stale partial offer must not override the dedicated slot
+                        \App\Models\Partial::clearForUser($proforma->id, $userId);
+                        \App\Models\Inbox::create(['proforma_id' => $proforma->id, 'user_id' => $userId, 'source' => 'insurance', 'inbox_group' => $change['group']]);
+                    }
+                }
+
+                // Quota = groups still waiting + groups a partner already applied to
+                $quota = fn(string $side) => \App\Models\Inbox::where('proforma_id', $proforma->id)
+                    ->where('source', 'insurance')->whereNotNull('inbox_group')
+                    ->whereIn('user_id', $userIdsFor[$side])->pluck('inbox_group')
+                    ->merge($proforma->applications()->where('from', $side)->where('application_source', 'partner')
+                        ->whereNotNull('inbox_group')->pluck('inbox_group'))
+                    ->unique()->count();
+                $proforma->update([
+                    'insurance_shop_quota'   => $slotCounts['shop'] ? $quota('shop') : 0,
+                    'insurance_garage_quota' => $slotCounts['garage'] ? $quota('garage') : 0,
+                ]);
+
+                return ['changes' => $changes];
+            });
+
+            if (isset($result['error'])) {
+                return redirect()->back()->with('error', $result['error']);
             }
 
-            // Update quotas so the admin side sees the correct insurance slot count
-            $proforma->update(['insurance_shop_quota' => $shopGroupsUsed, 'insurance_garage_quota' => $garageGroupsUsed]);
+            // A partly priced shop group left without invited shops → offer its remaining parts to other shops
+            if (!$isDualManage) {
+                foreach ($result['changes'] as $change) {
+                    if ($change['side'] === 'shop' && $change['remove']) {
+                        (new ProformaGroupService())->checkAndTriggerPartials($proforma, $change['group']);
+                    }
+                }
+            }
 
             return redirect()->back()->with('success', 'Inbox updated successfully.');
         })->name('insurance.manage-inboxes.update');

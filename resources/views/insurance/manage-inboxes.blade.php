@@ -17,8 +17,9 @@
         $garageGrp[$g] = $garageInboxes->get($g, collect())->map(fn($i) => $i->user->id ?? null)->filter()->values()->toArray();
     }
 
-    // ── Global editable flag (proforma must be pending) ───────────────────────
-    $proformaPending = $proforma->status === 'pending';
+    // ── Global editable flag (proforma must still be open) ───────────────────────
+    $proformaOpen    = in_array($proforma->status, ['pending', 'published', 'opened'], true);
+    $isPublished     = $proforma->status === 'published';
 
     $partnerIds      = $spare_part_partners->pluck('id')->toArray();
     $garagePartnerIds= $garage_partners->pluck('id')->toArray();
@@ -32,15 +33,15 @@
         ->pluck('inbox_group')->filter()->unique()->values()->toArray();
 
     // Returns [locked, badgeClass, badgeText] for a group
-    $groupStatus = function(array $ids, bool $proformaPending, array $appliedGroups, int $grp) {
-        if (!$proformaPending) {
+    $groupStatus = function(array $ids, bool $proformaOpen, array $appliedGroups, int $grp) use ($isPublished) {
+        if (!$proformaOpen) {
             return [true, 'bg-secondary', 'Proforma Closed'];
         }
         if (empty($ids)) {
             if (in_array($grp, $appliedGroups)) {
                 return [true, 'bg-success', 'Applied ✓'];
             }
-            return [true, 'bg-warning text-dark', 'Admin Slot'];
+            return [true, 'bg-warning text-dark', $isPublished ? 'Public / Admin Slot' : 'Admin Slot'];
         }
         return [false, '', ''];
     };
@@ -79,7 +80,7 @@ select.js-select2-garage { display: none; }
         </div>
     @endif
 
-    @if(!$proformaPending)
+    @if(!$proformaOpen)
         <div class="alert alert-secondary d-flex align-items-center gap-2">
             <i class="bx bx-lock-alt fs-5"></i>
             <span>This proforma is <strong>{{ $proforma->status }}</strong> — all inbox slots are locked.</span>
@@ -210,7 +211,7 @@ select.js-select2-garage { display: none; }
     </div>
     @endif
 
-    <form method="POST" action="{{ route('insurance.manage-inboxes.update', $proforma) }}">
+    <form id="manageInboxesForm" method="POST" action="{{ route('insurance.manage-inboxes.update', $proforma) }}">
         @csrf
 
         <div class="row g-4">
@@ -225,8 +226,8 @@ select.js-select2-garage { display: none; }
                     <div class="card-body">
                         <p class="text-muted small mb-4">
                             Each group is a chereta slot — one winner per group.
-                            <strong>Locked</strong> groups have either been satisfied (applied ✓) or are reserved for admin.
-                            Clear a group to free it for admin.
+                            <strong>Locked</strong> groups have either been satisfied (applied ✓) or are {{ $isPublished ? 'public / admin slots' : 'reserved for admin' }}.
+                            {{ $isPublished ? 'Clear a group to open it to the public.' : 'Clear a group to free it for admin.' }}
                         </p>
 
                         @if($shopGroupCount === 0)
@@ -237,7 +238,7 @@ select.js-select2-garage { display: none; }
                         @else
                         @for($grp = 1; $grp <= $shopGroupCount; $grp++)
                         @php
-                            [$isLocked, $badgeClass, $badgeText] = $groupStatus($shopGrp[$grp], $proformaPending, $shopAppliedGroups, $grp);
+                            [$isLocked, $badgeClass, $badgeText] = $groupStatus($shopGrp[$grp], $proformaOpen, $shopAppliedGroups, $grp);
                             $isPartnerGroup = ($grp === 1);
                         @endphp
                         <div class="mb-4">
@@ -260,7 +261,7 @@ select.js-select2-garage { display: none; }
                             @if($isLocked)
                                 <div class="rounded border bg-light p-2 text-muted d-flex align-items-center gap-2" style="min-height:38px;">
                                     <i class="bx bx-lock-alt"></i>
-                                    <span class="small">{{ $badgeText === 'Applied ✓' ? 'This slot has been satisfied by an application.' : ($badgeText === 'Proforma Closed' ? 'Proforma is closed.' : 'This slot was not sent by insurance — managed by admin.') }}</span>
+                                    <span class="small">{{ $badgeText === 'Applied ✓' ? 'This slot has been satisfied by an application.' : ($badgeText === 'Proforma Closed' ? 'Proforma is closed.' : ($isPublished ? 'This slot is open to the public or managed by admin.' : 'This slot was not sent by insurance — managed by admin.')) }}</span>
                                 </div>
                             @else
                                 <select name="shop_group_{{ $grp }}[]"
@@ -298,8 +299,8 @@ select.js-select2-garage { display: none; }
                     <div class="card-body">
                         <p class="text-muted small mb-4">
                             Each group is a chereta slot — one winner per group.
-                            <strong>Locked</strong> groups have either been satisfied (applied ✓) or are reserved for admin.
-                            Clear a group to free it for admin.
+                            <strong>Locked</strong> groups have either been satisfied (applied ✓) or are {{ $isPublished ? 'public / admin slots' : 'reserved for admin' }}.
+                            {{ $isPublished ? 'Clear a group to open it to the public.' : 'Clear a group to free it for admin.' }}
                         </p>
 
                         @if($garageGroupCount === 0)
@@ -310,7 +311,7 @@ select.js-select2-garage { display: none; }
                         @else
                         @for($grp = 1; $grp <= $garageGroupCount; $grp++)
                         @php
-                            [$isLocked, $badgeClass, $badgeText] = $groupStatus($garageGrp[$grp], $proformaPending, $garageAppliedGroups, $grp);
+                            [$isLocked, $badgeClass, $badgeText] = $groupStatus($garageGrp[$grp], $proformaOpen, $garageAppliedGroups, $grp);
                             $isPartnerGroup = ($grp === 1);
                         @endphp
                         <div class="mb-4">
@@ -333,7 +334,7 @@ select.js-select2-garage { display: none; }
                             @if($isLocked)
                                 <div class="rounded border bg-light p-2 text-muted d-flex align-items-center gap-2" style="min-height:38px;">
                                     <i class="bx bx-lock-alt"></i>
-                                    <span class="small">{{ $badgeText === 'Applied ✓' ? 'This slot has been satisfied by an application.' : ($badgeText === 'Proforma Closed' ? 'Proforma is closed.' : 'This slot was not sent by insurance — managed by admin.') }}</span>
+                                    <span class="small">{{ $badgeText === 'Applied ✓' ? 'This slot has been satisfied by an application.' : ($badgeText === 'Proforma Closed' ? 'Proforma is closed.' : ($isPublished ? 'This slot is open to the public or managed by admin.' : 'This slot was not sent by insurance — managed by admin.')) }}</span>
                                 </div>
                             @else
                                 <select name="garage_group_{{ $grp }}[]"
@@ -363,7 +364,7 @@ select.js-select2-garage { display: none; }
 
         </div>{{-- end row --}}
 
-        @if($proformaPending)
+        @if($proformaOpen)
         <div class="mt-4 d-flex gap-2">
             <button type="submit" class="btn btn-primary px-4">
                 <i class="bx bx-save me-1"></i> Save Changes
@@ -392,6 +393,18 @@ $(document).ready(function () {
     };
     $('.js-select2-shop, .js-select2-garage').each(function () {
         $(this).select2(cfg);
+    });
+
+    $('#manageInboxesForm').on('submit', function (e) {
+        var cleared = $(this).find('.js-select2-shop, .js-select2-garage').filter(function () {
+            return !($(this).val() || []).length;
+        }).length;
+        var message = {!! json_encode($isPublished
+            ? 'You left a group empty. Its slot will open to the public right away and you cannot take it back. Continue?'
+            : 'You left a group empty. Its slot will go to the admin and you cannot take it back. Continue?') !!};
+        if (cleared && !confirm(message)) {
+            e.preventDefault();
+        }
     });
 });
 </script>
