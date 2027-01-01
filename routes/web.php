@@ -3725,7 +3725,7 @@ Route::get('/balance', [UserBalanceController::class, 'index'])->name('insurance
                 'parts' => 'required|array',
                 'parts.*.number' => 'required|string',
                 'parts.*.grade' => 'required|string',
-                'parts.*.country' => 'required|string',
+                'parts.*.country' => 'nullable|string',
                 'parts.*.quantity' => 'nullable|integer|min:1',
                 'parts.*.condition' => 'nullable|string',
                 'parts.*.component' => 'nullable|string',

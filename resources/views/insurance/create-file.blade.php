@@ -418,8 +418,8 @@
                                                     @enderror
                                                 </div>
                                                 <div class="col-12 col-lg-3">
-                                                    <label for="inputName1" class="form-label">Country Part is Manufactured</label>
-                                                    <input name="parts[0][country]" type="text" class="form-control required-field" id="inputName1" placeholder="" data-name="name" required oninvalid="this.setCustomValidity('Please enter the country')" oninput="this.setCustomValidity('')">
+                                                    <label for="inputName1" class="form-label">Country Part is Manufactured (Optional)</label>
+                                                    <input name="parts[0][country]" type="text" class="form-control" id="inputName1" placeholder="" data-name="name">
                                                     @error('parts.0.country')
                                                         <span class="text-danger small">{{ $message }}</span>
                                                     @enderror
@@ -446,8 +446,8 @@
 
                                                 <!-- Component -->
                                                 <div class="col-12 col-lg-2">
-                                                    <label for="component" class="form-label">Component</label>
-                                                    <select name="parts[0][component]" id="component" class="form-select required-field" required oninvalid="this.setCustomValidity('Please select a component')" onchange="this.setCustomValidity('')">
+                                                    <label for="component" class="form-label">Component (Optional)</label>
+                                                    <select name="parts[0][component]" id="component" class="form-select">
                                                         <option value="">Select Component</option>
                                                         <option value="Body Parts">Body Parts</option>
                                                         <option value="Mechanical Parts">Mechanical Parts</option>
@@ -1658,7 +1658,7 @@ $(document).ready(function () {
                 if (ctrInput)  ctrInput.value  = g('country');
                 if (gradeSel)  gradeSel.value  = matchOption(GRADE_OPTIONS, g('grade'));
                 if (condSel)   condSel.value   = 'New';
-                if (compSel)   compSel.value   = matchOption(COMPONENT_OPTIONS, g('component'));
+                if (compSel)   compSel.value   = g('component') ? matchOption(COMPONENT_OPTIONS, g('component')) : '';
                 if (rrSel) {
                     const rawIn = g('repair_renew').toLowerCase().trim();
                     const raw   = rawIn === 'replace' ? 'renew' : rawIn;
